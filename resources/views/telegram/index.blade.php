@@ -1,0 +1,57 @@
+@extends('layouts.app')
+
+@section('content')
+    <div>
+        <h1 class="text-xl font-semibold text-white">Telegram</h1>
+        <p class="mt-1 max-w-3xl text-sm text-slate-400">O relatório sai todos os dias às 21:00, hora de Lisboa, com os alertas de ontem e de hoje dos produtos escolhidos para cada utilizador.</p>
+    </div>
+    @if ($errors->has('telegram'))
+        <p class="mt-4 text-sm text-red-400">{{ $errors->first('telegram') }}</p>
+    @endif
+    <div class="mt-6 overflow-x-auto rounded-lg border border-slate-800">
+        <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-900 text-slate-400">
+                <tr>
+                    <th class="px-3 py-2 font-medium">Utilizador</th>
+                    <th class="px-3 py-2 font-medium">Chat</th>
+                    <th class="px-3 py-2 font-medium">Produtos</th>
+                    <th class="px-3 py-2 font-medium"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($users as $account)
+                    @php $channel = $account->telegramSubscription; @endphp
+                    <tr class="border-t border-slate-800">
+                        <td class="px-3 py-2">
+                            <span class="block text-white">{{ $account->name }}</span>
+                            <span class="text-slate-400">{{ $account->email }}</span>
+                        </td>
+                        <td class="px-3 py-2 text-slate-300">{{ $channel?->chat_id ?? 'Por configurar' }}</td>
+                        <td class="px-3 py-2 text-slate-300">
+                            {{ $channel ? $channel->products->sortBy('name')->pluck('name')->join(', ') : '' }}
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap">
+                            @if ($channel)
+                                <form method="POST" action="{{ route('telegram.test', $account) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" title="Enviar teste" aria-label="Enviar teste" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-slate-300 hover:bg-slate-800 hover:text-white">
+                                        <x-icon name="send" />
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('telegram.report', $account) }}" class="ml-1 inline">
+                                    @csrf
+                                    <button type="submit" title="Enviar resumo" aria-label="Enviar resumo" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-sky-400 hover:bg-slate-800 hover:text-sky-300">
+                                        <x-icon name="document" />
+                                    </button>
+                                </form>
+                            @endif
+                            <a href="{{ route('telegram.edit', $account) }}" title="Configurar" aria-label="Configurar" class="ml-1 inline-flex h-8 w-8 items-center justify-center rounded text-slate-300 hover:bg-slate-800 hover:text-white">
+                                <x-icon name="cog" />
+                            </a>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+@endsection
