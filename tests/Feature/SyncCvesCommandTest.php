@@ -7,11 +7,22 @@ use App\Models\Product;
 use App\Models\SyncState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schedule;
 use Tests\TestCase;
 
 class SyncCvesCommandTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_the_sync_runs_every_hour_in_lisbon(): void
+    {
+        $event = collect(Schedule::events())
+            ->first(fn ($event): bool => str_contains((string) $event->command, 'cve:sync'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->expression);
+        $this->assertSame('Europe/Lisbon', $event->timezone);
+    }
 
     public function test_the_command_reports_a_finished_import(): void
     {
@@ -37,7 +48,7 @@ class SyncCvesCommandTest extends TestCase
         ]);
 
         $this->artisan('cve:sync')
-            ->expectsOutputToContain('Janela d-30')
+            ->expectsOutputToContain('Window d-30')
             ->assertSuccessful();
     }
 
@@ -58,8 +69,8 @@ class SyncCvesCommandTest extends TestCase
         ]);
 
         $this->artisan('cve:sync', ['--if-needed' => true])
-            ->expectsOutputToContain('Importação inicial já concluída.')
-            ->expectsOutputToContain('Textos importados: 1.')
+            ->expectsOutputToContain('Initial import already finished.')
+            ->expectsOutputToContain('Imported texts: 1.')
             ->assertSuccessful();
 
         $entry = CveEntry::query()->where('cve_id', 'CVE-2026-200099')->firstOrFail();

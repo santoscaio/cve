@@ -61,13 +61,13 @@ class TelegramSubscriptionService
 
         if ($token === '' && $subscription === null) {
             throw ValidationException::withMessages([
-                'token' => 'Indique o token do robô.',
+                'token' => 'Enter the bot token.',
             ]);
         }
 
         if ($productIds === []) {
             throw ValidationException::withMessages([
-                'products' => 'Escolha pelo menos um produto.',
+                'products' => 'Choose at least one product.',
             ]);
         }
 

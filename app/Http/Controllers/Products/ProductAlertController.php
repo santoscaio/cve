@@ -9,13 +9,14 @@ use App\Service\Alerts\AlertNarrativeService;
 use App\Service\Alerts\AlertService;
 use App\Service\Alerts\SeverityClassifier;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ProductAlertController extends Controller
 {
-    public function show(Product $product, Alert $alert, AlertNarrativeService $narratives): JsonResponse
+    public function show(Request $request, Product $product, Alert $alert, AlertNarrativeService $narratives): JsonResponse
     {
-        $payload = $narratives->present($product, $alert);
+        $payload = $narratives->present($product, $alert, (bool) $request->user()?->portuguese);
 
         abort_if($payload === null, 404);
 

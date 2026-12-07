@@ -3,17 +3,18 @@
 @php
     $editing = $product->exists;
     $terms = old('terms', implode("\n", $product->terms ?? []));
+    $excludes = old('excludes', implode("\n", $product->excludes ?? []));
 @endphp
 
 @section('content')
-    <h1 class="text-xl font-semibold text-white">{{ $editing ? 'Editar produto' : 'Novo produto' }}</h1>
+    <h1 class="text-xl font-semibold text-white">{{ $editing ? 'Edit product' : 'New product' }}</h1>
     <form method="POST" action="{{ $editing ? route('products.update', $product) : route('products.store') }}" class="mt-6 max-w-xl space-y-4">
         @csrf
         @if ($editing)
             @method('PUT')
         @endif
         <div>
-            <label for="name" class="block text-sm text-slate-300">Nome</label>
+            <label for="name" class="block text-sm text-slate-300">Name</label>
             <input id="name" name="name" value="{{ old('name', $product->name) }}" required
                 class="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
             @error('name')
@@ -21,16 +22,25 @@
             @enderror
         </div>
         <div>
-            <label for="terms" class="block text-sm text-slate-300">Termos de correspondência</label>
+            <label for="terms" class="block text-sm text-slate-300">Match terms</label>
             <textarea id="terms" name="terms" rows="5" required
                 class="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm">{{ $terms }}</textarea>
-            <p class="mt-1 text-xs text-slate-500">Um termo por linha. Termos curtos respeitam limite de palavra.</p>
+            <p class="mt-1 text-xs text-slate-500">One term per line. Short terms match a whole word.</p>
             @error('terms')
                 <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
             @enderror
         </div>
         <div>
-            <label for="tech" class="block text-sm text-slate-300">Tech do cve.now</label>
+            <label for="excludes" class="block text-sm text-slate-300">Exclusions</label>
+            <textarea id="excludes" name="excludes" rows="4"
+                class="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm">{{ $excludes }}</textarea>
+            <p class="mt-1 text-xs text-slate-500">One word or phrase per line. An alert is dropped when the text contains it. For PHP, for example, wordpress.</p>
+            @error('excludes')
+                <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+            @enderror
+        </div>
+        <div>
+            <label for="tech" class="block text-sm text-slate-300">cve.now tech</label>
             <input id="tech" name="tech" value="{{ old('tech', $product->tech) }}"
                 class="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
             @error('tech')
@@ -39,11 +49,11 @@
         </div>
         <label class="flex items-center gap-2 text-sm text-slate-300">
             <input type="checkbox" name="active" value="1" @checked(old('active', $product->active)) class="rounded border-slate-600">
-            Ativo
+            Active
         </label>
         <div class="flex gap-3">
-            <button type="submit" class="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500">Guardar</button>
-            <a href="{{ route('products.index') }}" class="px-4 py-2 text-sm text-slate-300 hover:text-white">Cancelar</a>
+            <button type="submit" class="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500">Save</button>
+            <a href="{{ route('products.index') }}" class="px-4 py-2 text-sm text-slate-300 hover:text-white">Cancel</a>
         </div>
     </form>
 @endsection

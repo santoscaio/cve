@@ -28,6 +28,7 @@ class UserUpdateRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($user),
             ],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'portuguese' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -37,12 +38,12 @@ class UserUpdateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Indique o nome.',
-            'email.required' => 'Indique o email.',
-            'email.email' => 'O email não é válido.',
-            'email.unique' => 'Este email já está em uso.',
-            'password.min' => 'A senha precisa de pelo menos 8 caracteres.',
-            'password.confirmed' => 'A confirmação da senha não confere.',
+            'name.required' => 'Enter the name.',
+            'email.required' => 'Enter the email.',
+            'email.email' => 'The email is not valid.',
+            'email.unique' => 'This email is already in use.',
+            'password.min' => 'The password must be at least 8 characters.',
+            'password.confirmed' => 'The password confirmation does not match.',
         ];
     }
 }

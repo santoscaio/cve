@@ -42,16 +42,24 @@ class MonitorInterfaceTest extends TestCase
         $this->actingAs($user)->post('/products', [
             'name' => 'Redis',
             'terms' => "redis\nvalkey",
+            'excludes' => "valkey cluster\nvalkey cluster",
             'tech' => '',
             'active' => '1',
         ])->assertRedirect(route('products.index'))
             ->assertSessionHas('status');
 
+        $created = Product::query()->where('slug', 'redis')->firstOrFail();
+        $this->assertSame(['valkey cluster'], $created->excludes);
         $this->assertDatabaseHas('products', [
             'slug' => 'redis',
             'active' => true,
             'backfill_status' => 'pending',
         ]);
+
+        $this->actingAs($user)->get('/products/redis/edit')
+            ->assertOk()
+            ->assertSee('name="excludes"', false)
+            ->assertSee('valkey cluster');
 
         $this->actingAs($user)->put('/products/redis', [
             'name' => 'Redis',
@@ -62,15 +70,60 @@ class MonitorInterfaceTest extends TestCase
         $this->actingAs($user)->put('/products/redis', [
             'name' => 'Redis',
             'terms' => 'redis',
+            'excludes' => '',
             'tech' => 'redis',
             'active' => '0',
         ])->assertRedirect(route('products.index'));
 
+        $updated = Product::query()->where('slug', 'redis')->firstOrFail();
+        $this->assertSame([], $updated->excludes);
         $this->assertDatabaseHas('products', [
             'slug' => 'redis',
             'tech' => 'redis',
             'active' => false,
         ]);
+    }
+
+    public function test_saving_an_exclusion_drops_matching_alerts(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create([
+            'name' => 'PHP',
+            'slug' => 'php',
+            'tech' => 'php',
+            'terms' => ['php'],
+            'excludes' => [],
+        ]);
+        $plugin = CveEntry::factory()->create([
+            'title' => 'WordPress plugin PHP object injection',
+            'product_label' => 'Some Plugin',
+        ]);
+        $core = CveEntry::factory()->create([
+            'title' => 'Use after free in PHP 8.3',
+            'product_label' => 'PHP',
+        ]);
+        Alert::factory()->create([
+            'product_id' => $product->id,
+            'cve_entry_id' => $plugin->id,
+            'matched_term' => 'php',
+        ]);
+        Alert::factory()->create([
+            'product_id' => $product->id,
+            'cve_entry_id' => $core->id,
+            'matched_term' => 'php',
+        ]);
+
+        $this->actingAs($user)->put('/products/php', [
+            'name' => 'PHP',
+            'terms' => 'php',
+            'excludes' => 'wordpress',
+            'tech' => 'php',
+            'active' => '1',
+        ])->assertRedirect(route('products.index'));
+
+        $this->assertSame(['wordpress'], $product->fresh()->excludes);
+        $this->assertDatabaseMissing('alerts', ['cve_entry_id' => $plugin->id]);
+        $this->assertDatabaseHas('alerts', ['cve_entry_id' => $core->id]);
     }
 
     public function test_dashboard_counts_alerts_per_day_and_the_product_lists_them(): void
@@ -100,7 +153,7 @@ class MonitorInterfaceTest extends TestCase
         $row = collect($dashboard->viewData('rows'))->first(fn (array $row): bool => $row['product']->is($product));
         $this->assertSame(1, $row['total']);
         $this->assertSame(1, $row['counts']['2026-11-23']);
-        $dashboard->assertSee('a hoje, 23/11')->assertSee('25/10');
+        $dashboard->assertSee('to today, 23/11')->assertSee('25/10');
 
         $plain = CveEntry::factory()->create([
             'cve_id' => 'CVE-2026-100002',
@@ -120,15 +173,31 @@ class MonitorInterfaceTest extends TestCase
             ->assertOk()
             ->assertSee('CVE-2026-134804')
             ->assertSee('Portainer authorization bypass')
-            ->assertSee('Alto')
+            ->assertSee('High')
             ->assertSee('8.7')
             ->assertSee('4.2')
-            ->assertSee('Nota')
+            ->assertSee('Score')
             ->assertSee('KEV')
-            ->assertSee('Não')
-            ->assertSeeInOrder(['Nível', 'Data', 'CVE', 'Nota', 'KEV', 'Termo'])
+            ->assertSee('No')
+            ->assertSeeInOrder(['Level', 'Date', 'CVE', 'Score', 'KEV', 'Term'])
             ->assertSee('id="alert-dialog"', false)
-            ->assertSee('data-alert-detail', false);
+            ->assertSee('aria-label="Close"', false)
+            ->assertSee('English · Title', false)
+            ->assertDontSee('Portuguese · Title', false)
+            ->assertSee('data-alert-close', false)
+            ->assertSee('data-alert-detail', false)
+            ->assertSee('cursor-pointer', false)
+            ->assertDontSee('Voltar ao dashboard')
+            ->assertSee('data-alert-filter="high"', false)
+            ->assertSee('data-alert-filter="medium"', false)
+            ->assertSee('data-alert-filter="kev"', false)
+            ->assertDontSee('data-alert-filter="none"', false)
+            ->assertDontSee('data-alert-filter="unknown"', false)
+            ->assertDontSee('None 0')
+            ->assertDontSee('No CVSS')
+            ->assertSee('data-level="high"', false)
+            ->assertSee('data-level="medium"', false)
+            ->assertSee('data-kev="1"', false);
 
         Carbon::setTestNow();
     }
@@ -148,11 +217,11 @@ class MonitorInterfaceTest extends TestCase
 
         $this->actingAs($user)->get('/products')
             ->assertOk()
-            ->assertSee('Excluir');
+            ->assertSee('Delete');
 
         $this->actingAs($user)->delete('/products/redis')
             ->assertRedirect(route('products.index'))
-            ->assertSessionHas('status', 'Produto excluído.');
+            ->assertSessionHas('status', 'Product deleted.');
 
         $this->assertDatabaseMissing('products', ['slug' => 'redis']);
         $this->actingAs($user)->get('/products')->assertOk()->assertDontSee('Redis');

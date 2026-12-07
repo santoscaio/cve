@@ -9,14 +9,14 @@ class RunProductBackfillQueueCommand extends Command
 {
     protected $signature = 'cve:backfill-queue {--release-only : Only clear a search interrupted by a restart}';
 
-    protected $description = 'Run queued 30-day searches for newly registered products';
+    protected $description = 'Run queued 10-day searches for newly registered products';
 
     public function handle(StaleBackfillLock $locks): int
     {
         $released = $locks->release();
 
         if ($released > 0) {
-            $this->info("Tarefas interrompidas retomadas: {$released}.");
+            $this->info("Interrupted searches resumed: {$released}.");
         }
 
         if ($this->option('release-only')) {

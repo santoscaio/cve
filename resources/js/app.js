@@ -10,8 +10,8 @@ const concealPassword = (button) => {
         input.type = 'password';
     }
 
-    button.setAttribute('aria-label', 'Mostrar senha');
-    button.setAttribute('title', 'Mostrar senha');
+    button.setAttribute('aria-label', 'Show password');
+    button.setAttribute('title', 'Show password');
     button.setAttribute('aria-pressed', 'false');
     button.querySelector('[data-password-icon="show"]')?.classList.remove('hidden');
     button.querySelector('[data-password-icon="hide"]')?.classList.add('hidden');
@@ -29,7 +29,7 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
         const visible = input.type === 'password';
         input.type = visible ? 'text' : 'password';
 
-        const label = visible ? 'Ocultar senha' : 'Mostrar senha';
+        const label = visible ? 'Hide password' : 'Show password';
         button.setAttribute('aria-label', label);
         button.setAttribute('title', label);
         button.setAttribute('aria-pressed', visible ? 'true' : 'false');
@@ -50,6 +50,61 @@ document.querySelector('[data-password-clear]')?.addEventListener('click', () =>
         concealPassword(button);
     });
 });
+
+const alertFilters = document.querySelectorAll('[data-alert-filter]');
+const alertRows = document.querySelectorAll('[data-alert-row]');
+
+if (alertFilters.length > 0) {
+    let level = null;
+    let kevOnly = false;
+
+    const applyAlertFilters = () => {
+        let visible = 0;
+
+        alertRows.forEach((row) => {
+            const matchesLevel = level === null || row.getAttribute('data-level') === level;
+            const matchesKev = !kevOnly || row.getAttribute('data-kev') === '1';
+            const show = matchesLevel && matchesKev;
+            row.classList.toggle('hidden', !show);
+
+            if (show) {
+                visible += 1;
+            }
+        });
+
+        document.querySelector('[data-alert-empty]')?.classList.toggle('hidden', visible > 0 || alertRows.length === 0);
+
+        const summary = document.querySelector('#alert-list-summary');
+        const total = summary?.getAttribute('data-alert-total') ?? String(alertRows.length);
+
+        if (summary) {
+            const shown = level === null && !kevOnly ? total : String(visible);
+            summary.textContent = `${shown} alert(s), newest first. Click a box to filter and a CVE to open the detail.`;
+        }
+    };
+
+    alertFilters.forEach((button) => {
+        button.addEventListener('click', () => {
+            const key = button.getAttribute('data-alert-filter');
+
+            if (key === 'kev') {
+                kevOnly = !kevOnly;
+            } else if (level === key) {
+                level = null;
+            } else {
+                level = key;
+            }
+
+            alertFilters.forEach((item) => {
+                const itemKey = item.getAttribute('data-alert-filter');
+                const pressed = itemKey === 'kev' ? kevOnly : itemKey === level;
+                item.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+            });
+
+            applyAlertFilters();
+        });
+    });
+}
 
 const dialog = document.querySelector('#alert-dialog');
 
@@ -91,7 +146,7 @@ if (dialog instanceof HTMLDialogElement) {
         reset();
 
         if (status) {
-            status.textContent = 'A carregar o detalhe.';
+            status.textContent = 'Loading the detail.';
             show(status, true);
         }
 
@@ -111,7 +166,7 @@ if (dialog instanceof HTMLDialogElement) {
             fill(await response.json());
         } catch {
             if (status) {
-                status.textContent = 'Não foi possível carregar o detalhe.';
+                status.textContent = 'The detail could not be loaded.';
             }
         }
     };
@@ -140,7 +195,7 @@ if (dialog instanceof HTMLDialogElement) {
                 payload.cvss ? `CVSS ${payload.cvss}` : null,
                 payload.alert_on,
                 payload.product_label,
-                payload.matched_term ? `termo ${payload.matched_term}` : null,
+                payload.matched_term ? `term ${payload.matched_term}` : null,
             ].filter(Boolean);
 
             if (details.length > 0) {
@@ -179,7 +234,7 @@ if (dialog instanceof HTMLDialogElement) {
             if (portugueseNode) {
                 portugueseNode.textContent = typeof portuguese === 'string' && portuguese !== ''
                     ? portuguese
-                    : 'Tradução indisponível.';
+                    : 'Translation unavailable.';
             }
 
             if (englishNode) {

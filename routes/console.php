@@ -8,9 +8,9 @@ Schedule::command('cve:telegram-report')
     ->withoutOverlapping();
 
 Schedule::command('cve:sync')
-    ->dailyAt('06:00')
+    ->hourly()
     ->timezone('Europe/Lisbon')
-    ->withoutOverlapping();
+    ->withoutOverlapping(55);
 
 Schedule::command('cve:backfill-queue')
     ->everyTenMinutes()

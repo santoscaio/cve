@@ -53,7 +53,7 @@ class TelegramReportService
         $this->telegram->send(
             $subscription->bot_token,
             $subscription->chat_id,
-            "CVE Monitor\nMensagem de teste. O canal está a receber.",
+            "CVE Monitor\nTest message. This chat is receiving reports.",
         );
     }
 
@@ -77,7 +77,7 @@ class TelegramReportService
 
         $lines = [
             'CVE Monitor',
-            $from === $to ? 'Alertas de '.$from : 'Alertas de '.$from.' a '.$to,
+            $from === $to ? 'Alerts for '.$from : 'Alerts from '.$from.' to '.$to,
             '',
         ];
         $quiet = [];
@@ -97,7 +97,7 @@ class TelegramReportService
             foreach ($this->ordered($rows) as $alert) {
                 $entry = $alert->cveEntry;
                 $level = $this->severity->classify($entry?->cvss);
-                $score = $entry?->cvss === null ? 'sem nota' : 'nota '.$entry->cvss;
+                $score = $entry?->cvss === null ? 'no score' : 'score '.$entry->cvss;
                 $kev = $entry?->kev ? ' — KEV' : '';
                 $title = trim((string) ($entry->title ?? ''));
                 $title = $title === '' ? '' : ' — '.$this->shorten($title);
@@ -111,7 +111,7 @@ class TelegramReportService
         }
 
         if ($quiet !== []) {
-            $lines[] = 'Sem alertas: '.implode(', ', $quiet).'.';
+            $lines[] = 'No alerts: '.implode(', ', $quiet).'.';
         }
 
         return trim(implode("\n", $lines));
@@ -133,7 +133,7 @@ class TelegramReportService
 
         if ($subscription === null || $subscription->products->isEmpty()) {
             throw ValidationException::withMessages([
-                'telegram' => 'Configure o token, o chat e pelo menos um produto antes de enviar.',
+                'telegram' => 'Set the token, the chat, and at least one product before sending.',
             ]);
         }
 

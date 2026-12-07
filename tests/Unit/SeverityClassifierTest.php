@@ -19,9 +19,9 @@ class SeverityClassifierTest extends TestCase
     public function test_it_maps_cvss_scores_to_named_levels(): void
     {
         $this->assertSame('critical', $this->classifier->classify(9.0)['key']);
-        $this->assertSame('Crítico', $this->classifier->classify(10)['label']);
+        $this->assertSame('Critical', $this->classifier->classify(10)['label']);
         $this->assertSame('high', $this->classifier->classify(8.7)['key']);
-        $this->assertSame('Alto', $this->classifier->classify('7.0')['label']);
+        $this->assertSame('High', $this->classifier->classify('7.0')['label']);
         $this->assertSame('medium', $this->classifier->classify(4)['key']);
         $this->assertSame('low', $this->classifier->classify(0.1)['key']);
         $this->assertSame('none', $this->classifier->classify(0)['key']);

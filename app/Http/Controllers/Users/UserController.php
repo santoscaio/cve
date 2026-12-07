@@ -31,7 +31,7 @@ class UserController extends Controller
     {
         $users->create($request->validated());
 
-        return redirect()->route('users.index')->with('status', 'Utilizador criado.');
+        return redirect()->route('users.index')->with('status', 'User created.');
     }
 
     public function edit(User $user): View
@@ -51,7 +51,7 @@ class UserController extends Controller
 
         $users->update($user, $input);
 
-        return redirect()->route('users.index')->with('status', 'Utilizador atualizado.');
+        return redirect()->route('users.index')->with('status', 'User updated.');
     }
 
     public function destroy(Request $request, User $user, UserService $users): RedirectResponse
@@ -64,6 +64,6 @@ class UserController extends Controller
 
         $users->delete($user, $actor);
 
-        return redirect()->route('users.index')->with('status', 'Utilizador removido.');
+        return redirect()->route('users.index')->with('status', 'User removed.');
     }
 }

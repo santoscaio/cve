@@ -28,7 +28,7 @@ class LoginController extends Controller
         if (! $ok) {
             return back()
                 ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Credenciais inválidas.']);
+                ->withErrors(['email' => 'These credentials are not valid.']);
         }
 
         $request->session()->regenerate();

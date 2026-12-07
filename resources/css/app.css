@@ -8,3 +8,16 @@
 @theme {
     --font-sans: ui-sans-serif, system-ui, sans-serif;
 }
+
+@utility dashboard-charts {
+    display: grid;
+    width: 100%;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width >= 40rem) {
+    .dashboard-charts {
+        grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr));
+    }
+}

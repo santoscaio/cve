@@ -29,8 +29,8 @@ class ProductController extends Controller
     {
         $product = $products->create($request->validated());
         $status = $product->backfill_status === 'pending'
-            ? 'Produto registado. A procura dos últimos 30 dias entra na fila e começa no ciclo de 10 minutos.'
-            : 'Produto registado.';
+            ? 'Product saved. The 10-day search is queued and starts on the 10-minute cycle.'
+            : 'Product saved.';
 
         return redirect()->route('products.index')->with('status', $status);
     }
@@ -53,6 +53,6 @@ class ProductController extends Controller
     {
         $products->delete($product);
 
-        return redirect()->route('products.index')->with('status', 'Produto excluído.');
+        return redirect()->route('products.index')->with('status', 'Product deleted.');
     }
 }

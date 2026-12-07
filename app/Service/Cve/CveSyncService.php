@@ -34,7 +34,7 @@ class CveSyncService
 
         $range = $state->bootstrapped_at === null
             ? $this->window->initial()
-            : $this->window->daily();
+            : $this->window->hourly();
 
         $products = Product::query()->active()->orderBy('name')->get();
         $walk = $this->walk($products, $range);
@@ -57,7 +57,7 @@ class CveSyncService
     }
 
     /**
-     * Search the previous 30 days for one newly registered product.
+     * Search the previous 10 days for one newly registered product.
      * Does not move the global sync clock.
      */
     public function backfill(Product $product): SyncReport
@@ -71,7 +71,7 @@ class CveSyncService
         }
 
         $product->forceFill(['backfill_status' => 'running'])->save();
-        $range = $this->window->initial();
+        $range = $this->window->registration();
         $walk = $this->walk(collect([$product]), $range);
         $product->forceFill(['backfill_status' => 'done'])->save();
 
@@ -223,37 +223,49 @@ class CveSyncService
         $removed = 0;
 
         Product::query()->orderBy('id')->each(function (Product $product) use (&$removed): void {
-            $excludes = is_array($product->excludes) ? $product->excludes : [];
-
-            if ($excludes === []) {
-                return;
-            }
-
-            Alert::query()
-                ->where('product_id', $product->id)
-                ->with('cveEntry')
-                ->orderBy('id')
-                ->each(function (Alert $alert) use ($excludes, &$removed): void {
-                    $entry = $alert->cveEntry;
-
-                    if ($entry === null) {
-                        return;
-                    }
-
-                    $text = $this->exclusionText(
-                        (string) $entry->title,
-                        (string) $entry->product_label,
-                        is_array($entry->narrative) ? $entry->narrative : null,
-                    );
-
-                    if (! $this->matcher->excluded($text, $excludes)) {
-                        return;
-                    }
-
-                    $alert->delete();
-                    $removed++;
-                });
+            $removed += $this->purgeProduct($product);
         });
+
+        return $removed;
+    }
+
+    /**
+     * Drop this product's alerts whose text contains one of its excluded words.
+     */
+    public function purgeProduct(Product $product): int
+    {
+        $excludes = is_array($product->excludes) ? $product->excludes : [];
+
+        if ($excludes === []) {
+            return 0;
+        }
+
+        $removed = 0;
+
+        Alert::query()
+            ->where('product_id', $product->id)
+            ->with('cveEntry')
+            ->orderBy('id')
+            ->each(function (Alert $alert) use ($excludes, &$removed): void {
+                $entry = $alert->cveEntry;
+
+                if ($entry === null) {
+                    return;
+                }
+
+                $text = $this->exclusionText(
+                    (string) $entry->title,
+                    (string) $entry->product_label,
+                    is_array($entry->narrative) ? $entry->narrative : null,
+                );
+
+                if (! $this->matcher->excluded($text, $excludes)) {
+                    return;
+                }
+
+                $alert->delete();
+                $removed++;
+            });
 
         return $removed;
     }

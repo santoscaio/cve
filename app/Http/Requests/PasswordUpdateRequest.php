@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PasswordUpdateRequest extends FormRequest
@@ -16,9 +17,19 @@ class PasswordUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $password = ['required', 'string', 'min:8', 'confirmed'];
+
+        if ($this->ownAccount()) {
+            $password[] = 'different:current_password';
+
+            return [
+                'current_password' => ['required', 'string'],
+                'password' => $password,
+            ];
+        }
+
         return [
-            'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+            'password' => $password,
         ];
     }
 
@@ -28,11 +39,22 @@ class PasswordUpdateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.required' => 'Indique a senha atual.',
-            'password.required' => 'Indique a nova senha.',
-            'password.min' => 'A senha precisa de pelo menos 8 caracteres.',
-            'password.confirmed' => 'A confirmação da senha não confere.',
-            'password.different' => 'A nova senha tem de ser diferente da atual.',
+            'current_password.required' => 'Enter the current password.',
+            'password.required' => 'Enter the new password.',
+            'password.min' => 'The password must be at least 8 characters.',
+            'password.confirmed' => 'The password confirmation does not match.',
+            'password.different' => 'The new password must be different from the current one.',
         ];
+    }
+
+    private function ownAccount(): bool
+    {
+        $target = $this->route('user');
+
+        if (! $target instanceof User) {
+            return true;
+        }
+
+        return $this->user()?->is($target) ?? false;
     }
 }

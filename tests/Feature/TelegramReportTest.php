@@ -43,7 +43,7 @@ class TelegramReportTest extends TestCase
         $this->actingAs($actor)->get('/telegram')
             ->assertOk()
             ->assertSee('admin@cve-monitor.local')
-            ->assertSee('Por configurar');
+            ->assertSee('Not configured');
 
         $this->actingAs($actor)->put('/telegram/'.$actor->id, [
             'chat_id' => '5167363673',
@@ -112,12 +112,12 @@ class TelegramReportTest extends TestCase
             $text = (string) ($request->data()['text'] ?? '');
 
             return $request->data()['chat_id'] === '5167363673'
-                && str_contains($text, 'Alertas de 2026-11-22 a 2026-11-23')
+                && str_contains($text, 'Alerts from 2026-11-22 to 2026-11-23')
                 && str_contains($text, 'CVE-2026-200001')
                 && str_contains($text, 'CVE-2026-200004')
-                && str_contains($text, 'Crítico')
+                && str_contains($text, 'Critical')
                 && str_contains($text, 'KEV')
-                && str_contains($text, 'nota 9.8')
+                && str_contains($text, 'score 9.8')
                 && ! str_contains($text, 'CVE-2026-200002')
                 && ! str_contains($text, 'CVE-2026-200003')
                 && ! str_contains($text, 'Plex')
@@ -139,7 +139,7 @@ class TelegramReportTest extends TestCase
         ]);
 
         $this->artisan('cve:telegram-report')
-            ->expectsOutputToContain('Falhas: 1')
+            ->expectsOutputToContain('Failures: 1')
             ->doesntExpectOutputToContain($this->token)
             ->assertExitCode(1);
     }
@@ -159,17 +159,17 @@ class TelegramReportTest extends TestCase
 
         $this->actingAs($actor)->get('/telegram')
             ->assertOk()
-            ->assertSee('aria-label="Enviar teste"', false)
-            ->assertSee('aria-label="Enviar resumo"', false)
-            ->assertSee('aria-label="Configurar"', false);
+            ->assertSee('aria-label="Send test"', false)
+            ->assertSee('aria-label="Send summary"', false)
+            ->assertSee('aria-label="Configure"', false);
 
         $this->actingAs($actor)->post('/telegram/'.$actor->id.'/test')
             ->assertRedirect()
-            ->assertSessionHas('status', 'Mensagem de teste enviada.');
+            ->assertSessionHas('status', 'Test message sent.');
 
         $this->actingAs($actor)->post('/telegram/'.$actor->id.'/report')
             ->assertRedirect()
-            ->assertSessionHas('status', 'Resumo enviado.');
+            ->assertSessionHas('status', 'Summary sent.');
 
         $texts = [];
         Http::assertSent(function ($request) use (&$texts): bool {
@@ -178,9 +178,9 @@ class TelegramReportTest extends TestCase
             return ! str_contains((string) ($request->data()['text'] ?? ''), $this->token);
         });
         $joined = implode("\n", $texts);
-        $this->assertStringContainsString('Mensagem de teste', $joined);
+        $this->assertStringContainsString('Test message', $joined);
         $this->assertStringContainsString('CVE-2026-300001', $joined);
-        $this->assertStringContainsString('Alertas de 2026-11-22 a 2026-11-23', $joined);
+        $this->assertStringContainsString('Alerts from 2026-11-22 to 2026-11-23', $joined);
 
         Carbon::setTestNow();
     }

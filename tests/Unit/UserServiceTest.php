@@ -20,22 +20,27 @@ class UserServiceTest extends TestCase
             'name' => 'Ana',
             'email' => 'Ana@Example.com',
             'password' => 'original-password',
+            'portuguese' => '1',
         ]);
 
         $this->assertSame('ana@example.com', $user->email);
         $this->assertTrue(Hash::check('original-password', (string) $user->password));
+        $this->assertTrue($user->portuguese);
 
         $service->update($user, [
             'name' => 'Ana Costa',
             'email' => 'ana@example.com',
             'password' => 'reset-password',
+            'portuguese' => '0',
         ]);
 
         $this->assertTrue(Hash::check('reset-password', (string) $user->fresh()->password));
+        $this->assertFalse($user->fresh()->portuguese);
 
         $service->changePassword($user->fresh(), 'reset-password', 'chosen-password');
+        $service->replacePassword($user->fresh(), 'replaced-password');
 
-        $this->assertTrue(Hash::check('chosen-password', (string) $user->fresh()->password));
+        $this->assertTrue(Hash::check('replaced-password', (string) $user->fresh()->password));
     }
 
     public function test_it_rejects_a_wrong_current_password_and_self_removal(): void

@@ -22,22 +22,38 @@ class UserManagementTest extends TestCase
             'email' => 'bruno@example.com',
             'password' => 'password-1',
             'password_confirmation' => 'password-1',
+            'portuguese' => '1',
         ])->assertRedirect(route('users.index'));
 
-        $this->actingAs($actor)->get('/users')->assertOk()->assertSee('Bruno');
-        $this->actingAs($actor)->get('/users/create')->assertOk()->assertSee('Novo utilizador');
+        $this->actingAs($actor)->get('/users')
+            ->assertOk()
+            ->assertSee('Bruno')
+            ->assertSee('aria-label="Edit"', false)
+            ->assertSee('aria-label="Telegram"', false)
+            ->assertSee('aria-label="Change password"', false)
+            ->assertSee('>Utilizadores</a>', false)
+            ->assertDontSee('>Users</a>', false)
+            ->assertDontSee('>Telegram</a>', false)
+            ->assertDontSee('>Change password</a>', false);
+        $this->actingAs($actor)->get('/')->assertOk()->assertDontSee('name="portuguese"', false);
+        $this->actingAs($actor)->get('/users/create')->assertOk()
+            ->assertSee('New user')
+            ->assertSee('id="portuguese"', false);
+        $this->actingAs($actor)->get('/users/'.$actor->id.'/edit')->assertOk()
+            ->assertSee('id="portuguese"', false);
         $this->actingAs($actor)->get('/password')
             ->assertOk()
-            ->assertSee('Trocar senha')
+            ->assertSee('Change password')
             ->assertSee('data-password-toggle="current_password"', false)
             ->assertSee('data-password-toggle="password"', false)
             ->assertSee('data-password-toggle="password_confirmation"', false)
-            ->assertSee('Mostrar senha')
+            ->assertSee('Show password')
             ->assertSee('data-password-clear', false)
-            ->assertSee('Limpar');
+            ->assertSee('Clear');
 
         $created = User::query()->where('email', 'bruno@example.com')->first();
         $this->assertNotNull($created);
+        $this->assertTrue($created->portuguese);
 
         $this->actingAs($actor)->put('/users/'.$created->id, [
             'name' => 'Bruno Lima',
@@ -48,13 +64,23 @@ class UserManagementTest extends TestCase
 
         $this->assertTrue(Hash::check('password-2', (string) $created->fresh()->password));
 
-        $this->actingAs($actor)->put('/password', [
+        $this->actingAs($actor)->put('/users/'.$actor->id.'/password', [
             'current_password' => 'password',
             'password' => 'password-3',
             'password_confirmation' => 'password-3',
-        ])->assertRedirect(route('password.edit'));
+        ])->assertRedirect(route('users.password', $actor));
 
         $this->assertTrue(Hash::check('password-3', (string) $actor->fresh()->password));
+
+        $this->actingAs($actor)->put('/users/'.$created->id.'/password', [
+            'password' => 'password-4',
+            'password_confirmation' => 'password-4',
+        ])->assertRedirect(route('users.password', $created));
+
+        $this->assertTrue(Hash::check('password-4', (string) $created->fresh()->password));
+        $this->actingAs($actor)->get('/users/'.$created->id.'/password')
+            ->assertOk()
+            ->assertDontSee('name="current_password"', false);
 
         $this->actingAs($actor)->delete('/users/'.$actor->id)->assertSessionHasErrors('user');
         $this->actingAs($actor)->delete('/users/'.$created->id)->assertRedirect(route('users.index'));
@@ -75,8 +101,10 @@ class UserManagementTest extends TestCase
         $this->actingAs($user)
             ->get('/')
             ->assertOk()
-            ->assertSee('Alertas de Plex nos últimos 30 dias')
-            ->assertSee('md:grid-cols-3', false)
+            ->assertSee('Alerts for Plex over the last 30 days')
+            ->assertSee('dashboard-charts', false)
+            ->assertDontSee('max-w-7xl', false)
+            ->assertDontSee('md:grid-cols-3', false)
             ->assertSee('<svg', false);
     }
 }

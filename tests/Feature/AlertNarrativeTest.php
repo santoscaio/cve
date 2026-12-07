@@ -24,7 +24,7 @@ class AlertNarrativeTest extends TestCase
             ]),
         ]);
 
-        [$user, $product, $alert] = $this->alert();
+        [$user, $product, $alert] = $this->alert(portuguese: true);
 
         $first = $this->actingAs($user)->getJson("/products/{$product->slug}/alerts/{$alert->id}");
         $first->assertOk();
@@ -33,7 +33,7 @@ class AlertNarrativeTest extends TestCase
         $first->assertJsonPath('en.title', 'Plex path leak');
         $first->assertJsonPath('pt.conditions', 'Texto em português');
         $first->assertJsonPath('pending', false);
-        $first->assertJsonPath('level.label', 'Alto');
+        $first->assertJsonPath('level.label', 'High');
 
         $sent = Http::recorded()->count();
         $this->assertGreaterThan(0, $sent);
@@ -49,7 +49,7 @@ class AlertNarrativeTest extends TestCase
             'https://api.mymemory.translated.net/*' => Http::response([], 503),
         ]);
 
-        [$user, $product, $alert] = $this->alert();
+        [$user, $product, $alert] = $this->alert(portuguese: true);
 
         $this->actingAs($user)
             ->getJson("/products/{$product->slug}/alerts/{$alert->id}")
@@ -82,17 +82,73 @@ class AlertNarrativeTest extends TestCase
             ->assertOk()
             ->assertSee('id="alert-dialog"', false)
             ->assertSee('m-auto h-fit', false)
-            ->assertSee('Português · Resumo', false)
+            ->assertDontSee('Portuguese · Summary', false)
             ->assertSee('English · Summary', false)
             ->assertSee('data-alert-detail', false);
+    }
+
+    public function test_portuguese_appears_on_the_right_only_after_the_user_enables_it(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.mymemory.translated.net/*' => Http::response([
+                'responseStatus' => 200,
+                'responseData' => ['translatedText' => 'Texto em português'],
+            ]),
+        ]);
+
+        [$user, $product, $alert] = $this->alert();
+
+        $this->actingAs($user)
+            ->getJson("/products/{$product->slug}/alerts/{$alert->id}")
+            ->assertOk()
+            ->assertJsonPath('en.summary', 'A path is exposed.')
+            ->assertJsonPath('pt.summary', null);
+
+        Http::assertNothingSent();
+
+        $this->actingAs($user)
+            ->put('/users/'.$user->id, [
+                'name' => $user->name,
+                'email' => $user->email,
+                'portuguese' => '1',
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue($user->fresh()->portuguese);
+
+        $this->actingAs($user->fresh())
+            ->get("/products/{$product->slug}/alerts")
+            ->assertOk()
+            ->assertSeeInOrder(['English · Summary', 'Portuguese · Summary']);
+
+        $this->actingAs($user->fresh())
+            ->getJson("/products/{$product->slug}/alerts/{$alert->id}")
+            ->assertOk()
+            ->assertJsonPath('pt.summary', 'Texto em português');
+
+        $this->actingAs($user)
+            ->put('/users/'.$user->id, [
+                'name' => $user->name,
+                'email' => $user->email,
+                'portuguese' => '0',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($user->fresh())
+            ->get("/products/{$product->slug}/alerts")
+            ->assertOk()
+            ->assertDontSee('Portuguese · Summary');
     }
 
     /**
      * @return array{0: User, 1: Product, 2: Alert}
      */
-    private function alert(): array
+    private function alert(bool $portuguese = false): array
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'portuguese' => $portuguese,
+        ]);
         $product = Product::factory()->create([
             'name' => 'Plex',
             'slug' => 'plex',

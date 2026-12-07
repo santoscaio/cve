@@ -4,6 +4,7 @@ namespace App\Service\Products;
 
 use App\Jobs\BackfillProductAlerts;
 use App\Models\Product;
+use App\Service\Cve\CveSyncService;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 class ProductService
 {
+    public function __construct(private readonly CveSyncService $sync) {}
+
     /**
      * @return Collection<int, Product>
      */
@@ -21,7 +24,7 @@ class ProductService
     }
 
     /**
-     * @param  array{name: string, terms: string, tech?: string|null, active?: bool}  $input
+     * @param  array{name: string, terms: string, excludes?: string|null, tech?: string|null, active?: bool}  $input
      */
     public function create(array $input): Product
     {
@@ -36,11 +39,12 @@ class ProductService
     }
 
     /**
-     * @param  array{name: string, terms: string, tech?: string|null, active?: bool}  $input
+     * @param  array{name: string, terms: string, excludes?: string|null, tech?: string|null, active?: bool}  $input
      */
     public function update(Product $product, array $input): Product
     {
         $product->fill($this->attributes($input, $product))->save();
+        $this->sync->purgeProduct($product);
 
         return $product;
     }
@@ -52,19 +56,26 @@ class ProductService
     }
 
     /**
-     * @param  array{name: string, terms: string, tech?: string|null, active?: bool}  $input
-     * @return array{name: string, slug: string, tech: ?string, terms: list<string>, active: bool}
+     * @param  array{name: string, terms: string, excludes?: string|null, tech?: string|null, active?: bool}  $input
+     * @return array{name: string, slug: string, tech: ?string, terms: list<string>, excludes: list<string>, active: bool}
      */
     private function attributes(array $input, ?Product $current = null): array
     {
-        $terms = $this->terms($input['terms']);
+        $terms = $this->lines($input['terms']);
         $tech = isset($input['tech']) ? trim((string) $input['tech']) : '';
+
+        if ($terms === []) {
+            throw ValidationException::withMessages([
+                'terms' => 'Enter at least one match term.',
+            ]);
+        }
 
         return [
             'name' => trim($input['name']),
             'slug' => $this->slug(trim($input['name']), $current),
             'tech' => $tech === '' ? null : $tech,
             'terms' => $terms,
+            'excludes' => $this->lines((string) ($input['excludes'] ?? '')),
             'active' => (bool) ($input['active'] ?? false),
         ];
     }
@@ -72,22 +83,14 @@ class ProductService
     /**
      * @return list<string>
      */
-    private function terms(string $raw): array
+    private function lines(string $raw): array
     {
-        $terms = collect(preg_split('/\R/u', $raw) ?: [])
-            ->map(fn (string $term): string => trim($term))
-            ->filter(fn (string $term): bool => $term !== '')
+        return collect(preg_split('/\R/u', $raw) ?: [])
+            ->map(fn (string $line): string => trim($line))
+            ->filter(fn (string $line): bool => $line !== '')
             ->unique()
             ->values()
             ->all();
-
-        if ($terms === []) {
-            throw ValidationException::withMessages([
-                'terms' => 'Indique pelo menos um termo de correspondência.',
-            ]);
-        }
-
-        return $terms;
     }
 
     private function slug(string $name, ?Product $current): string
@@ -117,7 +120,7 @@ class ProductService
     }
 
     /**
-     * A deleted product must not keep a 30-day search waiting in the queue.
+     * A deleted product must not keep a 10-day search waiting in the queue.
      */
     private function forgetQueuedSearch(Product $product): void
     {

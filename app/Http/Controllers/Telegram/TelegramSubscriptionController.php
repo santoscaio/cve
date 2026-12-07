@@ -30,17 +30,17 @@ class TelegramSubscriptionController extends Controller
     {
         $telegram->save($user, $request->validated());
 
-        return redirect()->route('telegram.index')->with('status', 'Canal Telegram guardado.');
+        return redirect()->route('telegram.index')->with('status', 'Telegram channel saved.');
     }
 
     public function test(User $user, TelegramReportService $reports): RedirectResponse
     {
-        return $this->send(fn () => $reports->sendTest($user), 'Mensagem de teste enviada.');
+        return $this->send(fn () => $reports->sendTest($user), 'Test message sent.');
     }
 
     public function report(User $user, TelegramReportService $reports): RedirectResponse
     {
-        return $this->send(fn () => $reports->sendSummary($user), 'Resumo enviado.');
+        return $this->send(fn () => $reports->sendSummary($user), 'Summary sent.');
     }
 
     /**
