@@ -12,28 +12,28 @@ class SeverityClassifier
     public function classify(mixed $cvss): array
     {
         if ($cvss === null || $cvss === '') {
-            return $this->level('unknown', 'Sem CVSS', 'bg-slate-700 text-slate-100', 'border-l-slate-500');
+            return $this->level('unknown', 'No CVSS', 'bg-slate-700 text-slate-100', 'border-l-slate-500');
         }
 
         $score = (float) $cvss;
 
         if ($score >= 9.0) {
-            return $this->level('critical', 'Crítico', 'bg-red-600 text-white', 'border-l-red-500');
+            return $this->level('critical', 'Critical', 'bg-red-600 text-white', 'border-l-red-500');
         }
 
         if ($score >= 7.0) {
-            return $this->level('high', 'Alto', 'bg-orange-500 text-slate-950', 'border-l-orange-400');
+            return $this->level('high', 'High', 'bg-orange-500 text-slate-950', 'border-l-orange-400');
         }
 
         if ($score >= 4.0) {
-            return $this->level('medium', 'Médio', 'bg-amber-300 text-slate-950', 'border-l-amber-300');
+            return $this->level('medium', 'Medium', 'bg-amber-300 text-slate-950', 'border-l-amber-300');
         }
 
         if ($score > 0) {
-            return $this->level('low', 'Baixo', 'bg-sky-400 text-slate-950', 'border-l-sky-400');
+            return $this->level('low', 'Low', 'bg-sky-400 text-slate-950', 'border-l-sky-400');
         }
 
-        return $this->level('none', 'Nenhum', 'bg-slate-600 text-slate-100', 'border-l-slate-500');
+        return $this->level('none', 'None', 'bg-slate-600 text-slate-100', 'border-l-slate-500');
     }
 
     /**

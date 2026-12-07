@@ -76,7 +76,7 @@ class CveSyncServiceTest extends TestCase
         $sync->sync();
         $again = $sync->sync();
 
-        $this->assertSame(1, $again->days);
+        $this->assertSame(2, $again->days);
         $this->assertSame(0, $again->alertsCreated);
         $this->assertSame(1, Alert::query()->count());
     }
@@ -127,7 +127,7 @@ class CveSyncServiceTest extends TestCase
         $this->assertSame(0, Alert::query()->count());
     }
 
-    public function test_backfill_reads_thirty_days_for_one_product_without_moving_the_global_sync(): void
+    public function test_backfill_reads_ten_days_for_one_product_without_moving_the_global_sync(): void
     {
         $product = Product::factory()->create([
             'name' => 'Portainer',
@@ -148,7 +148,7 @@ class CveSyncServiceTest extends TestCase
         $report = app(CveSyncService::class)->backfill($product);
 
         $this->assertFalse($report->skipped);
-        $this->assertSame(30, $report->days);
+        $this->assertSame(10, $report->days);
         $this->assertSame(1, $report->alertsCreated);
         $this->assertSame(1, Alert::query()->count());
         $this->assertSame('done', $product->fresh()->backfill_status);

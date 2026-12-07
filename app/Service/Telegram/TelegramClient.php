@@ -22,11 +22,11 @@ class TelegramClient
                     'disable_web_page_preview' => true,
                 ]);
         } catch (ConnectionException) {
-            throw new RuntimeException('Não foi possível contactar o Telegram.');
+            throw new RuntimeException('The Telegram service could not be reached.');
         }
 
         if ($response->failed() || $response->json('ok') === false) {
-            throw new RuntimeException('O Telegram recusou a mensagem.');
+            throw new RuntimeException('Telegram refused the message.');
         }
     }
 }

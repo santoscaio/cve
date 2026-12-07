@@ -26,10 +26,10 @@ class SyncCvesCommand extends Command
         }
 
         if ($report->skipped) {
-            $this->info('Importação inicial já concluída.');
+            $this->info('Initial import already finished.');
         } else {
             $this->info(sprintf(
-                'Janela d-%d: %d página(s), %d entrada(s), %d alerta(s) novo(s).',
+                'Window d-%d: %d page(s), %d entry(ies), %d new alert(s).',
                 $report->days,
                 $report->pages,
                 $report->scanned,
@@ -38,11 +38,11 @@ class SyncCvesCommand extends Command
         }
 
         if ($imported > 0) {
-            $this->info("Textos importados: {$imported}.");
+            $this->info("Imported texts: {$imported}.");
         }
 
         if ($removed > 0) {
-            $this->info("Alertas com termos excluídos removidos: {$removed}.");
+            $this->info("Alerts removed by excluded terms: {$removed}.");
         }
 
         return self::SUCCESS;

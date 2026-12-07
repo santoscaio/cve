@@ -15,7 +15,7 @@ class SendTelegramReportCommand extends Command
     {
         $result = $reports->sendDaily();
 
-        $this->info(sprintf('Relatórios enviados: %d. Falhas: %d.', $result['sent'], $result['failed']));
+        $this->info(sprintf('Reports sent: %d. Failures: %d.', $result['sent'], $result['failed']));
 
         return $result['failed'] > 0 ? self::FAILURE : self::SUCCESS;
     }

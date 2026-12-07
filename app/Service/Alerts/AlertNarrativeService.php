@@ -21,7 +21,7 @@ class AlertNarrativeService
      *
      * @return array<string, mixed>|null
      */
-    public function present(Product $product, Alert $alert): ?array
+    public function present(Product $product, Alert $alert, bool $portuguese = false): ?array
     {
         if ($alert->product_id !== $product->id) {
             return null;
@@ -41,10 +41,23 @@ class AlertNarrativeService
             $english['title'] = trim($entry->title);
         }
 
-        $portuguese = $this->translate($stored, $english);
+        if ($portuguese) {
+            $translated = $this->translate($stored, $english);
 
-        if ($this->shouldRemember($stored, $portuguese)) {
-            $this->narratives->remember($entry, $portuguese['stored']);
+            if ($this->shouldRemember($stored, $translated)) {
+                $this->narratives->remember($entry, $translated['stored']);
+            }
+
+            $portugueseView = $translated['view'];
+        } else {
+            $portugueseView = [
+                'title' => null,
+                'summary' => null,
+                'description' => null,
+                'impact' => null,
+                'fix' => null,
+                'conditions' => null,
+            ];
         }
 
         return [
@@ -58,7 +71,7 @@ class AlertNarrativeService
             'level' => $this->severity->classify($entry->cvss),
             'pending' => ($stored['fetched'] ?? false) !== true,
             'en' => $this->forView($english),
-            'pt' => $portuguese['view'],
+            'pt' => $portugueseView,
         ];
     }
 

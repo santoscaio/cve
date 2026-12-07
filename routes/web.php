@@ -19,6 +19,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/password', [PasswordController::class, 'update'])->name('password.update');
+    Route::get('/users/{user}/password', [PasswordController::class, 'edit'])->name('users.password');
+    Route::put('/users/{user}/password', [PasswordController::class, 'update'])->name('users.password.update');
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');

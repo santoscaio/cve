@@ -29,9 +29,9 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Indique o email.',
-            'email.email' => 'O email não é válido.',
-            'password.required' => 'Indique a palavra-passe.',
+            'email.required' => 'Enter the email.',
+            'email.email' => 'The email is not valid.',
+            'password.required' => 'Enter the password.',
         ];
     }
 }

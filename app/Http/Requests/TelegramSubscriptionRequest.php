@@ -30,9 +30,9 @@ class TelegramSubscriptionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'token.regex' => 'O token do robô não é válido.',
-            'chat_id.regex' => 'O ID do chat tem de ser numérico.',
-            'products.*.exists' => 'Um dos produtos escolhidos não existe.',
+            'token.regex' => 'The bot token is not valid.',
+            'chat_id.regex' => 'The chat ID must be numeric.',
+            'products.*.exists' => 'One of the selected products does not exist.',
         ];
     }
 }

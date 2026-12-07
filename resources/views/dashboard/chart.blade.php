@@ -18,14 +18,14 @@
             <a href="{{ route('products.alerts', $row['product']) }}" class="font-medium text-sky-400 hover:text-sky-300">
                 {{ $row['product']->name }}
             </a>
-            <p class="mt-1 text-xs text-slate-500">{{ $startLabel }} a hoje, {{ $endLabel }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $startLabel }} to today, {{ $endLabel }}</p>
         </div>
         <p class="text-right">
             <span class="block text-lg font-semibold text-white">{{ $row['total'] }}</span>
-            <span class="text-xs text-slate-500">alertas</span>
+            <span class="text-xs text-slate-500">{{ $row['total'] === 1 ? 'alert' : 'alerts' }}</span>
         </p>
     </div>
-    <svg viewBox="0 0 {{ $width }} {{ $height }}" class="mt-4 h-28 w-full" role="img" aria-label="Alertas de {{ $row['product']->name }} nos últimos 30 dias">
+    <svg viewBox="0 0 {{ $width }} {{ $height }}" class="mt-4 h-28 w-full" role="img" aria-label="Alerts for {{ $row['product']->name }} over the last 30 days">
         @foreach ($values as $index => $value)
             @php
                 $barHeight = $value === 0 ? 1 : max(3, ($value / $scale) * ($height - 4));

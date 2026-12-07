@@ -18,7 +18,7 @@ class ProductBackfillQueueTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registering_an_active_product_queues_a_thirty_day_search(): void
+    public function test_registering_an_active_product_queues_a_ten_day_search(): void
     {
         Queue::fake();
         $user = User::factory()->create();
@@ -28,12 +28,15 @@ class ProductBackfillQueueTest extends TestCase
             'terms' => 'redis',
             'active' => '1',
         ])->assertRedirect(route('products.index'))
-            ->assertSessionHas('status', 'Produto registado. A procura dos últimos 30 dias entra na fila e começa no ciclo de 10 minutos.');
+            ->assertSessionHas('status', 'Product saved. The 10-day search is queued and starts on the 10-minute cycle.');
 
         $product = Product::query()->where('slug', 'redis')->firstOrFail();
         $this->assertSame('pending', $product->backfill_status);
 
-        $this->actingAs($user)->get('/products')->assertOk()->assertSee('Na fila');
+        $this->actingAs($user)->get('/products')
+            ->assertOk()
+            ->assertSee('Queued')
+            ->assertDontSee('>Tech<', false);
 
         Queue::assertPushed(BackfillProductAlerts::class, function (BackfillProductAlerts $job) use ($product): bool {
             return $job->productId === $product->id;
@@ -60,7 +63,7 @@ class ProductBackfillQueueTest extends TestCase
             'backfill_status' => 'running',
         ]);
 
-        $this->actingAs($user)->get('/products')->assertOk()->assertSee('A procurar');
+        $this->actingAs($user)->get('/products')->assertOk()->assertSee('Searching');
     }
 
     public function test_a_failed_search_returns_the_product_to_the_queue(): void

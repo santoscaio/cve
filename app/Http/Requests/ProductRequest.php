@@ -27,6 +27,7 @@ class ProductRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:120'],
             'terms' => ['required', 'string', 'max:2000'],
+            'excludes' => ['nullable', 'string', 'max:2000'],
             'tech' => ['nullable', 'string', 'max:80'],
             'active' => ['boolean'],
         ];
@@ -38,8 +39,8 @@ class ProductRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Indique o nome do produto.',
-            'terms.required' => 'Indique pelo menos um termo de correspondência.',
+            'name.required' => 'Enter the product name.',
+            'terms.required' => 'Enter at least one match term.',
         ];
     }
 }

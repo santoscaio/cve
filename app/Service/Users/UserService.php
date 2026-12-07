@@ -18,7 +18,7 @@ class UserService
     }
 
     /**
-     * @param  array{name: string, email: string, password: string}  $input
+     * @param  array{name: string, email: string, password: string, portuguese?: bool|int|string}  $input
      */
     public function create(array $input): User
     {
@@ -26,16 +26,18 @@ class UserService
             'name' => trim($input['name']),
             'email' => $this->email($input['email']),
             'password' => $input['password'],
+            'portuguese' => $this->portuguese($input),
         ]);
     }
 
     /**
-     * @param  array{name: string, email: string, password?: string|null}  $input
+     * @param  array{name: string, email: string, password?: string|null, portuguese?: bool|int|string}  $input
      */
     public function update(User $user, array $input): User
     {
         $user->name = trim($input['name']);
         $user->email = $this->email($input['email']);
+        $user->portuguese = $this->portuguese($input);
 
         if (isset($input['password']) && $input['password'] !== '') {
             $user->password = $input['password'];
@@ -50,13 +52,13 @@ class UserService
     {
         if ($user->is($actor)) {
             throw ValidationException::withMessages([
-                'user' => 'Não pode remover a própria conta.',
+                'user' => 'You cannot remove your own account.',
             ]);
         }
 
         if (User::query()->count() <= 1) {
             throw ValidationException::withMessages([
-                'user' => 'Tem de permanecer pelo menos um utilizador.',
+                'user' => 'At least one user must remain.',
             ]);
         }
 
@@ -67,7 +69,7 @@ class UserService
     {
         if (! Hash::check($current, (string) $user->password)) {
             throw ValidationException::withMessages([
-                'current_password' => 'A senha atual não confere.',
+                'current_password' => 'The current password does not match.',
             ]);
         }
 
@@ -75,8 +77,22 @@ class UserService
         $user->save();
     }
 
+    public function replacePassword(User $user, string $next): void
+    {
+        $user->password = $next;
+        $user->save();
+    }
+
     private function email(string $email): string
     {
         return mb_strtolower(trim($email));
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function portuguese(array $input): bool
+    {
+        return filter_var($input['portuguese'] ?? false, FILTER_VALIDATE_BOOLEAN);
     }
 }

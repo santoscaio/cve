@@ -36,6 +36,15 @@ class ProductServiceTest extends TestCase
         ]);
 
         $this->assertSame(['mysql'], $first->terms);
+        $this->assertSame([], $first->excludes);
+
+        $service->update($first, [
+            'name' => 'MySQL',
+            'terms' => 'mysql',
+            'excludes' => "wordpress\nwordpress",
+            'active' => true,
+        ]);
+        $this->assertSame(['wordpress'], $first->fresh()->excludes);
         $this->assertSame('mysql', $first->slug);
         $this->assertSame('pending', $first->backfill_status);
         $this->assertSame('mysql-2', $second->slug);
