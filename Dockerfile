@@ -16,11 +16,23 @@ COPY package.json vite.config.js ./
 COPY resources ./resources
 RUN npm install && npm run build
 
-FROM php:8.5-cli-bookworm
+FROM php:8.5-cli-trixie
 
+# Keep only runtime libraries in the final image. Build packages and git stay out.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git unzip libzip-dev libsqlite3-dev \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends \
+        $PHPIZE_DEPS \
+        libzip-dev \
+        libsqlite3-dev \
     && docker-php-ext-install pdo_mysql pdo_sqlite zip \
+    && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
+        $PHPIZE_DEPS \
+        libzip-dev \
+        libsqlite3-dev \
+        linux-libc-dev \
+        libc6-dev \
+    && apt-get install -y --no-install-recommends libzip5 libsqlite3-0 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
@@ -42,7 +54,7 @@ LABEL org.opencontainers.image.title="CVE Monitor" \
     org.opencontainers.image.description="Watches selected products against the public CVE feed and sends a daily Telegram report." \
     org.opencontainers.image.url="https://hub.docker.com/r/santoscaio/cve-monitor" \
     org.opencontainers.image.source="https://github.com/santoscaio/cve" \
-    org.opencontainers.image.version="1.0.1" \
+    org.opencontainers.image.version="1.0.2" \
     org.opencontainers.image.licenses="MIT"
 
 EXPOSE 8000

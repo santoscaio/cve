@@ -4,7 +4,7 @@ Source code: https://github.com/santoscaio/cve
 
 Docker image: https://hub.docker.com/r/santoscaio/cve-monitor
 
-The image name is `santoscaio/cve-monitor`. The current release is tag `1.0.1`, and `latest` points at that same release.
+The image name is `santoscaio/cve-monitor`. The current release is tag `1.0.2`, and `latest` points at that same release.
 
 Web application that watches selected products against the public CVE feed at https://cve.now/latest and sends the matching alerts through Telegram.
 
@@ -60,7 +60,7 @@ docker compose run --rm --entrypoint php app artisan test
 The image is published at https://hub.docker.com/r/santoscaio/cve-monitor. The Compose file pulls `santoscaio/cve-monitor`. Override that name with `DOCKER_IMAGE` when needed. The image does not contain `.env`, passwords, or `APP_KEY`.
 
 ```bash
-docker pull santoscaio/cve-monitor:1.0.1
+docker pull santoscaio/cve-monitor:1.0.2
 docker compose up -d
 ```
 
@@ -68,8 +68,8 @@ To publish a new build from this repository:
 
 ```bash
 docker login
-docker build -t santoscaio/cve-monitor:1.0.1 -t santoscaio/cve-monitor:latest .
-docker push santoscaio/cve-monitor:1.0.1
+docker build -t santoscaio/cve-monitor:1.0.2 -t santoscaio/cve-monitor:latest .
+docker push santoscaio/cve-monitor:1.0.2
 docker push santoscaio/cve-monitor:latest
 ```
 
