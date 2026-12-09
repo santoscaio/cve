@@ -30,7 +30,7 @@ class DashboardService
         $byProduct = [];
 
         foreach ($counts as $row) {
-            $day = Carbon::parse($row->alert_on)->timezone('Europe/Lisbon')->toDateString();
+            $day = Carbon::parse($row->alert_on)->timezone(config('app.timezone'))->toDateString();
             $byProduct[(int) $row->product_id][$day] = (int) $row->total;
         }
 
@@ -65,7 +65,7 @@ class DashboardService
      */
     private function days(): array
     {
-        $today = Carbon::now('Europe/Lisbon')->startOfDay();
+        $today = Carbon::now(config('app.timezone'))->startOfDay();
         $days = [];
 
         for ($offset = 29; $offset >= 0; $offset--) {

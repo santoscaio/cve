@@ -57,7 +57,7 @@ class SyncWindow
 
     private function today(?CarbonInterface $now): Carbon
     {
-        $moment = $now === null ? Carbon::now('Europe/Lisbon') : Carbon::parse($now)->timezone('Europe/Lisbon');
+        $moment = $now === null ? Carbon::now(config('app.timezone')) : Carbon::parse($now)->timezone(config('app.timezone'));
 
         return $moment->startOfDay();
     }

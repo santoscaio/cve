@@ -23,7 +23,7 @@ class AlertFactory extends Factory
             'product_id' => Product::factory(),
             'cve_entry_id' => CveEntry::factory(),
             'matched_term' => 'php',
-            'alert_on' => now('Europe/Lisbon')->toDateString(),
+            'alert_on' => now(config('app.timezone'))->toDateString(),
         ];
     }
 }

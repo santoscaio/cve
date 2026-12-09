@@ -39,10 +39,10 @@ class CveSyncService
         $products = Product::query()->active()->orderBy('name')->get();
         $walk = $this->walk($products, $range);
 
-        $state->last_run_at = Carbon::now('Europe/Lisbon');
+        $state->last_run_at = Carbon::now(config('app.timezone'));
 
         if ($state->bootstrapped_at === null) {
-            $state->bootstrapped_at = Carbon::now('Europe/Lisbon');
+            $state->bootstrapped_at = Carbon::now(config('app.timezone'));
         }
 
         $state->save();
@@ -192,7 +192,7 @@ class CveSyncService
                 ],
             );
 
-            $alertOn = Carbon::parse($detail->publishedAt)->timezone('Europe/Lisbon')->toDateString();
+            $alertOn = Carbon::parse($detail->publishedAt)->timezone(config('app.timezone'))->toDateString();
 
             foreach ($matched as [$product, $term]) {
                 $alert = Alert::query()->firstOrCreate(

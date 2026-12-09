@@ -21,7 +21,7 @@ class SyncCvesCommandTest extends TestCase
 
         $this->assertNotNull($event);
         $this->assertSame('0 * * * *', $event->expression);
-        $this->assertSame('Europe/Lisbon', $event->timezone);
+        $this->assertSame(config('app.timezone'), $event->timezone);
     }
 
     public function test_the_command_reports_a_finished_import(): void
