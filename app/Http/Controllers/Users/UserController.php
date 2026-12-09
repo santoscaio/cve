@@ -44,11 +44,14 @@ class UserController extends Controller
     public function update(UserUpdateRequest $request, User $user, UserService $users): RedirectResponse
     {
         $input = $request->validated();
+        $actor = $request->user();
 
-        if ($request->user()?->is($user)) {
+        if ($actor !== null && $actor->is($user) && filled($input['password'] ?? null)) {
+            $users->changePassword($user, (string) ($input['current_password'] ?? ''), $input['password']);
             unset($input['password']);
         }
 
+        unset($input['current_password']);
         $users->update($user, $input);
 
         return redirect()->route('users.index')->with('status', 'User updated.');
@@ -62,7 +65,7 @@ class UserController extends Controller
             abort(403);
         }
 
-        $users->delete($user, $actor);
+        $users->delete($user, $actor, (string) $request->input('email', ''));
 
         return redirect()->route('users.index')->with('status', 'User removed.');
     }

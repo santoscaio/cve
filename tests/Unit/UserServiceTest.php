@@ -57,13 +57,21 @@ class UserServiceTest extends TestCase
         }
 
         try {
-            $service->delete($user, $user);
+            $service->delete($user, $user, $user->email);
             $this->fail('The user removed their own account.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('user', $exception->errors());
         }
 
-        $service->delete($other, $user);
+        try {
+            $service->delete($other, $user, 'wrong@example.com');
+            $this->fail('A removal without the account email was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('email', $exception->errors());
+        }
+
+        $this->assertModelExists($other);
+        $service->delete($other, $user, $other->email);
 
         $this->assertModelMissing($other);
     }
