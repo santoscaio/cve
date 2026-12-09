@@ -8,7 +8,7 @@ The image name is `santoscaio/cve-monitor`. The current release is tag `1.0.0`, 
 
 Web application that watches selected products against the public CVE feed at https://cve.now/latest and sends the matching alerts through Telegram.
 
-The `app` container serves the interface. The `sync` container is the only process that reads the feed. On its first start it imports the last 30 days. Later runs import the feed every hour, in Europe/Lisbon. The Telegram report goes out every day at 21:00, with the alerts from yesterday and today.
+The `app` container serves the interface. The `sync` container is the only process that reads the feed. On its first start it imports the last 30 days. Later runs import the feed every hour, in the timezone from `APP_TIMEZONE` (`Europe/Lisbon` by default). The Telegram report goes out every day at 21:00, with the alerts from yesterday and today.
 
 ## Interface
 

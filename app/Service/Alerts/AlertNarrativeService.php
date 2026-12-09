@@ -66,7 +66,7 @@ class AlertNarrativeService
             'cvss' => $entry->cvss,
             'kev' => (bool) $entry->kev,
             'product_label' => $entry->product_label,
-            'alert_on' => $alert->alert_on?->timezone('Europe/Lisbon')->toDateString(),
+            'alert_on' => $alert->alert_on?->timezone(config('app.timezone'))->toDateString(),
             'matched_term' => $alert->matched_term,
             'level' => $this->severity->classify($entry->cvss),
             'pending' => ($stored['fetched'] ?? false) !== true,

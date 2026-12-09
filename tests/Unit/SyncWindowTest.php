@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Service\Cve\SyncWindow;
 use Carbon\Carbon;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class SyncWindowTest extends TestCase
 {
