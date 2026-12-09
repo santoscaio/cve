@@ -325,7 +325,13 @@ class MonitorInterfaceTest extends TestCase
 
     public function test_pages_show_the_release_and_the_author(): void
     {
+        putenv('APP_VERSION=9.9.9');
+        $_ENV['APP_VERSION'] = '9.9.9';
+        $_SERVER['APP_VERSION'] = '9.9.9';
+
         $version = config('app.version');
+
+        $this->assertSame('1.0.3', $version);
 
         $this->get('/login')
             ->assertOk()

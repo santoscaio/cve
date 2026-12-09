@@ -20,11 +20,12 @@ return [
     | Application Version
     |--------------------------------------------------------------------------
     |
-    | Shown small in the footer. It follows the published image tag.
+    | Shown small in the footer. Kept in the repository so it matches the
+    | published Docker Hub tag and cannot be overridden from .env.
     |
     */
 
-    'version' => env('APP_VERSION', '1.0.2'),
+    'version' => '1.0.3',
 
     /*
     |--------------------------------------------------------------------------
