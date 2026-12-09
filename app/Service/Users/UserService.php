@@ -48,11 +48,17 @@ class UserService
         return $user;
     }
 
-    public function delete(User $user, User $actor): void
+    public function delete(User $user, User $actor, string $confirmation): void
     {
         if ($user->is($actor)) {
             throw ValidationException::withMessages([
                 'user' => 'You cannot remove your own account.',
+            ]);
+        }
+
+        if (mb_strtolower(trim($confirmation)) !== $user->email) {
+            throw ValidationException::withMessages([
+                'email' => 'Type the user email to confirm the removal.',
             ]);
         }
 
