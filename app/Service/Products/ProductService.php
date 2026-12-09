@@ -49,8 +49,14 @@ class ProductService
         return $product;
     }
 
-    public function delete(Product $product): void
+    public function delete(Product $product, string $confirmation): void
     {
+        if (mb_strtolower(trim($confirmation)) !== mb_strtolower($product->name)) {
+            throw ValidationException::withMessages([
+                'name' => 'Type the product name to confirm the removal.',
+            ]);
+        }
+
         $this->forgetQueuedSearch($product);
         $product->delete();
     }
