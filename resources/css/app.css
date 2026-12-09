@@ -21,3 +21,63 @@
         grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr));
     }
 }
+
+.dashboard-chart {
+    height: calc(7rem - 30px);
+}
+
+tbody tr:hover {
+    background-color: #1e293b;
+}
+
+.field-help {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.field-help-bubble {
+    display: none;
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    width: max-content;
+    max-width: 18rem;
+    border: 1px solid #475569;
+    border-radius: 0.375rem;
+    background: #1e293b;
+    padding: 0.35rem 0.5rem;
+    color: #e2e8f0;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    box-shadow: 0 8px 24px rgb(2 6 23 / 45%);
+}
+
+.field-help-bubble.is-end {
+    left: auto;
+    right: 0;
+}
+
+.field-help:hover .field-help-bubble,
+.field-help:focus-within .field-help-bubble {
+    display: block;
+}
+
+/* Form pairs share a row on a Full HD window, where the page column is wide enough. */
+.product-form,
+.user-form {
+    container-type: inline-size;
+}
+
+@container (min-width: 48rem) {
+    .product-pair,
+    .user-pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .product-status {
+        grid-template-columns: minmax(0, 1fr) 12rem;
+        align-items: end;
+    }
+}
