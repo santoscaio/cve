@@ -8,13 +8,13 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100">
     <header class="border-b border-slate-800 bg-slate-900">
-        <div class="mx-auto flex w-full {{ $__env->hasSection('wide') ? '' : 'max-w-7xl' }} flex-wrap items-center justify-between gap-4 px-4 py-3">
+        <div class="mx-auto flex w-full flex-wrap items-center justify-between gap-4 px-4 py-3">
             <a href="{{ route('dashboard') }}" class="text-sm font-semibold tracking-wide text-white">CVE Monitor</a>
             @auth
                 <nav class="flex flex-wrap items-center gap-4 text-sm text-slate-300">
                     <a href="{{ route('dashboard') }}" class="hover:text-white">Dashboard</a>
                     <a href="{{ route('products.index') }}" class="hover:text-white">Products</a>
-                    <a href="{{ route('users.index') }}" class="hover:text-white">Utilizadores</a>
+                    <a href="{{ route('users.index') }}" class="hover:text-white">Users</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="cursor-pointer hover:text-white">Log out</button>

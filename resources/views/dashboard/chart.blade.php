@@ -25,7 +25,7 @@
             <span class="text-xs text-slate-500">{{ $row['total'] === 1 ? 'alert' : 'alerts' }}</span>
         </p>
     </div>
-    <svg viewBox="0 0 {{ $width }} {{ $height }}" class="mt-4 h-28 w-full" role="img" aria-label="Alerts for {{ $row['product']->name }} over the last 30 days">
+    <svg viewBox="0 0 {{ $width }} {{ $height }}" preserveAspectRatio="none" class="dashboard-chart mt-4 block w-full" role="img" aria-label="Alerts for {{ $row['product']->name }} over the last 30 days">
         @foreach ($values as $index => $value)
             @php
                 $barHeight = $value === 0 ? 1 : max(3, ($value / $scale) * ($height - 4));

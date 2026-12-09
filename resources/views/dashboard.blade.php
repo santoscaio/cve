@@ -4,14 +4,11 @@
 @endsection
 
 @section('content')
-    <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-            <h1 class="text-xl font-semibold text-white">Vulnerabilities per day</h1>
-            <p class="mt-1 text-sm text-slate-400">One chart per product, for the last 30 days, in Europe/Lisbon.</p>
-        </div>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-xl font-semibold text-white">Vulnerabilities per day</h1>
         <p class="text-sm text-slate-400">
             @if ($last_run_at)
-                Last check: {{ $last_run_at->timezone('Europe/Lisbon')->format('Y-m-d H:i') }}
+                Last check: {{ $last_run_at->timezone(config('app.timezone'))->format('Y-m-d H:i') }}
             @else
                 The check has not run yet.
             @endif

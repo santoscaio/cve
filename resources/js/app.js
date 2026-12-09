@@ -51,60 +51,145 @@ document.querySelector('[data-password-clear]')?.addEventListener('click', () =>
     });
 });
 
-const alertFilters = document.querySelectorAll('[data-alert-filter]');
-const alertRows = document.querySelectorAll('[data-alert-row]');
+const copyText = async (value) => {
+    if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
 
-if (alertFilters.length > 0) {
-    let level = null;
-    let kevOnly = false;
+        return;
+    }
 
-    const applyAlertFilters = () => {
-        let visible = 0;
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+};
 
-        alertRows.forEach((row) => {
-            const matchesLevel = level === null || row.getAttribute('data-level') === level;
-            const matchesKev = !kevOnly || row.getAttribute('data-kev') === '1';
-            const show = matchesLevel && matchesKev;
-            row.classList.toggle('hidden', !show);
+const emphasis = (value) => {
+    const strong = document.createElement('strong');
+    strong.className = 'font-semibold text-white';
+    strong.textContent = value;
 
-            if (show) {
-                visible += 1;
-            }
+    return strong;
+};
+
+const copyButton = (value) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'cursor-pointer font-semibold text-white';
+    button.textContent = value;
+    button.title = 'Copy';
+    button.setAttribute('aria-label', `Copy ${value}`);
+    button.addEventListener('click', () => {
+        copyText(value).then(() => {
+            button.title = 'Copied';
+        }).catch(() => {
+            button.title = 'Copy';
         });
+    });
 
-        document.querySelector('[data-alert-empty]')?.classList.toggle('hidden', visible > 0 || alertRows.length === 0);
+    return button;
+};
 
-        const summary = document.querySelector('#alert-list-summary');
-        const total = summary?.getAttribute('data-alert-total') ?? String(alertRows.length);
+const bindConfirmRemoval = (dialog, trigger, expectedAttribute, message) => {
+    if (!(dialog instanceof HTMLDialogElement)) {
+        return;
+    }
 
-        if (summary) {
-            const shown = level === null && !kevOnly ? total : String(visible);
-            summary.textContent = `${shown} alert(s), newest first. Click a box to filter and a CVE to open the detail.`;
+    const form = dialog.querySelector('form');
+    const input = dialog.querySelector('[data-remove-input]');
+    const prompt = dialog.querySelector('[data-remove-prompt]');
+    const confirm = dialog.querySelector('button[type="submit"]');
+    let expected = '';
+
+    const matches = () => input instanceof HTMLInputElement
+        && input.value.trim().toLowerCase() === expected;
+
+    const sync = () => {
+        if (confirm instanceof HTMLButtonElement) {
+            confirm.disabled = !matches();
         }
     };
 
-    alertFilters.forEach((button) => {
+    document.querySelectorAll(trigger).forEach((button) => {
         button.addEventListener('click', () => {
-            const key = button.getAttribute('data-alert-filter');
+            const value = button.getAttribute(expectedAttribute) ?? '';
+            expected = value.trim().toLowerCase();
 
-            if (key === 'kev') {
-                kevOnly = !kevOnly;
-            } else if (level === key) {
-                level = null;
-            } else {
-                level = key;
+            if (form instanceof HTMLFormElement) {
+                form.action = button.getAttribute('data-remove-action') ?? form.action;
             }
 
-            alertFilters.forEach((item) => {
-                const itemKey = item.getAttribute('data-alert-filter');
-                const pressed = itemKey === 'kev' ? kevOnly : itemKey === level;
-                item.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-            });
+            if (prompt) {
+                prompt.replaceChildren(...message(button, value).map((part) => {
+                    if (typeof part === 'string') {
+                        return document.createTextNode(part);
+                    }
 
-            applyAlertFilters();
+                    return part.copy ? copyButton(part.text) : emphasis(part.text);
+                }));
+            }
+
+            if (input instanceof HTMLInputElement) {
+                input.value = '';
+            }
+
+            sync();
+            dialog.showModal();
+            if (input instanceof HTMLInputElement) {
+                input.focus();
+            }
         });
     });
-}
+
+    input?.addEventListener('input', sync);
+
+    form?.addEventListener('submit', (event) => {
+        if (!matches()) {
+            event.preventDefault();
+        }
+    });
+
+    dialog.querySelector('[data-remove-cancel]')?.addEventListener('click', () => {
+        dialog.close();
+    });
+
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+};
+
+bindConfirmRemoval(
+    document.querySelector('#remove-user-dialog'),
+    '[data-remove-user]',
+    'data-remove-email',
+    (button, value) => [
+        'Are you sure you want to remove ',
+        { text: button.getAttribute('data-remove-name') ?? '', copy: false },
+        '? Type ',
+        { text: value, copy: true },
+        ' to confirm.',
+    ],
+);
+
+bindConfirmRemoval(
+    document.querySelector('#remove-product-dialog'),
+    '[data-remove-product]',
+    'data-remove-name',
+    (button, value) => [
+        'Are you sure you want to delete ',
+        { text: value, copy: true },
+        ' and its alerts? Type ',
+        { text: value, copy: true },
+        ' to confirm.',
+    ],
+);
 
 const dialog = document.querySelector('#alert-dialog');
 
@@ -113,7 +198,6 @@ if (dialog instanceof HTMLDialogElement) {
     const meta = document.querySelector('#alert-dialog-meta');
     const status = document.querySelector('#alert-dialog-status');
     const pending = document.querySelector('#alert-dialog-pending');
-    const note = document.querySelector('#alert-dialog-note');
     const link = document.querySelector('#alert-dialog-link');
     const sections = document.querySelector('#alert-dialog-sections');
 
@@ -125,7 +209,7 @@ if (dialog instanceof HTMLDialogElement) {
 
     const reset = () => {
         if (title) {
-            title.textContent = '';
+            title.replaceChildren();
         }
 
         if (meta) {
@@ -133,7 +217,6 @@ if (dialog instanceof HTMLDialogElement) {
         }
 
         show(pending, false);
-        show(note, false);
         show(link, false);
         show(sections, false);
 
@@ -175,15 +258,19 @@ if (dialog instanceof HTMLDialogElement) {
         show(status, false);
 
         if (title) {
-            title.textContent = payload.cve_id ?? '';
+            title.replaceChildren();
+
+            const level = document.createElement('span');
+            level.className = `inline-flex shrink-0 rounded px-2 py-1 text-xs font-semibold ${payload.level?.badge ?? ''}`;
+            level.textContent = payload.level?.label ?? '';
+
+            const cve = document.createElement('span');
+            cve.className = 'truncate';
+            cve.textContent = payload.cve_id ?? '';
+            title.append(level, cve);
         }
 
         if (meta) {
-            const level = document.createElement('span');
-            level.className = `inline-flex rounded px-2 py-1 text-xs font-semibold ${payload.level?.badge ?? ''}`;
-            level.textContent = payload.level?.label ?? '';
-            meta.append(level);
-
             if (payload.kev) {
                 const kev = document.createElement('span');
                 kev.className = 'inline-flex rounded bg-rose-600 px-2 py-1 text-xs font-semibold text-white';
@@ -206,7 +293,6 @@ if (dialog instanceof HTMLDialogElement) {
         }
 
         show(pending, payload.pending === true);
-        show(note, true);
 
         if (link instanceof HTMLAnchorElement && typeof payload.url === 'string' && payload.url !== '') {
             link.href = payload.url;
