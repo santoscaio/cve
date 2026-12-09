@@ -3,7 +3,7 @@
 @section('content')
     <div>
         <h1 class="text-xl font-semibold text-white">Telegram</h1>
-        <p class="mt-1 max-w-3xl text-sm text-slate-400">The report goes out every day at 21:00, Lisbon time, with yesterday's and today's alerts for the products chosen for each user.</p>
+        <p class="mt-1 max-w-3xl text-sm text-slate-400">Each user chooses a full hour. The report goes out once a day at that hour, in the application timezone, with yesterday's and today's alerts.</p>
     </div>
     @if ($errors->has('telegram'))
         <p class="mt-4 text-sm text-red-400">{{ $errors->first('telegram') }}</p>
@@ -14,6 +14,7 @@
                 <tr>
                     <th class="px-3 py-2 font-medium">User</th>
                     <th class="px-3 py-2 font-medium">Chat</th>
+                    <th class="px-3 py-2 font-medium">Hour</th>
                     <th class="px-3 py-2 font-medium">Products</th>
                     <th class="px-3 py-2 font-medium"></th>
                 </tr>
@@ -27,6 +28,7 @@
                             <span class="text-slate-400">{{ $account->email }}</span>
                         </td>
                         <td class="px-3 py-2 text-slate-300">{{ $channel?->chat_id ?? 'Not configured' }}</td>
+                        <td class="px-3 py-2 text-slate-300">{{ $channel ? sprintf('%02d:00', $channel->reportHour()) : '' }}</td>
                         <td class="px-3 py-2 text-slate-300">
                             {{ $channel ? $channel->products->sortBy('name')->pluck('name')->join(', ') : '' }}
                         </td>

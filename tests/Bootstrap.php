@@ -6,6 +6,9 @@
  */
 $testing = [
     'APP_ENV' => 'testing',
+    'APP_TIMEZONE' => 'Europe/Lisbon',
+    'TELEGRAM_REPORT_HOUR' => '21',
+    'ALERTS_PER_PAGE' => '25',
     'APP_MAINTENANCE_DRIVER' => 'file',
     'BCRYPT_ROUNDS' => '4',
     'BROADCAST_CONNECTION' => 'null',

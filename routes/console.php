@@ -3,16 +3,16 @@
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('cve:telegram-report')
-    ->dailyAt('21:00')
-    ->timezone('Europe/Lisbon')
+    ->hourly()
+    ->timezone(config('app.timezone'))
     ->withoutOverlapping();
 
 Schedule::command('cve:sync')
     ->hourly()
-    ->timezone('Europe/Lisbon')
+    ->timezone(config('app.timezone'))
     ->withoutOverlapping(55);
 
 Schedule::command('cve:backfill-queue')
     ->everyTenMinutes()
-    ->timezone('Europe/Lisbon')
+    ->timezone(config('app.timezone'))
     ->withoutOverlapping(20);
