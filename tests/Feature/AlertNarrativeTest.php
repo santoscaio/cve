@@ -82,6 +82,8 @@ class AlertNarrativeTest extends TestCase
             ->assertOk()
             ->assertSee('id="alert-dialog"', false)
             ->assertSee('m-auto h-fit', false)
+            ->assertSeeInOrder(['id="alert-dialog-title"', 'id="alert-dialog-link"', 'Open on cve.now', 'id="alert-dialog-meta"'], false)
+            ->assertSee('first:border-t-0', false)
             ->assertDontSee('Portuguese · Summary', false)
             ->assertSee('English · Summary', false)
             ->assertSee('data-alert-detail', false);
@@ -120,7 +122,8 @@ class AlertNarrativeTest extends TestCase
         $this->actingAs($user->fresh())
             ->get("/products/{$product->slug}/alerts")
             ->assertOk()
-            ->assertSeeInOrder(['English · Summary', 'Portuguese · Summary']);
+            ->assertSeeInOrder(['English · Summary', 'Portuguese · Summary'])
+            ->assertDontSee('The Portuguese text is a translation of the English content published on cve.now.');
 
         $this->actingAs($user->fresh())
             ->getJson("/products/{$product->slug}/alerts/{$alert->id}")

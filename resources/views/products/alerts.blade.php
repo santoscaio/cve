@@ -8,6 +8,14 @@
         'low' => 'Low 0.1–3.9',
     ];
     $portugueseEnabled = (bool) auth()->user()?->portuguese;
+    $alertFilterUrl = function (?string $nextLevel, bool $nextKev) use ($product): string {
+        $query = array_filter([
+            'level' => $nextLevel,
+            'kev' => $nextKev ? '1' : null,
+        ]);
+
+        return route('products.alerts', ['product' => $product, ...$query]);
+    };
     $sections = [
         'title' => 'Title',
         'summary' => 'Summary',
@@ -21,24 +29,24 @@
 @section('content')
     <div>
         <h1 class="text-xl font-semibold text-white">Alerts for {{ $product->name }}</h1>
-        <p id="alert-list-summary" data-alert-total="{{ $alerts->count() }}" class="mt-1 text-sm text-slate-400">{{ $alerts->count() }} alert(s), newest first. Click a box to filter and a CVE to open the detail.</p>
+        <p id="alert-list-summary" data-alert-total="{{ $alerts->total() }}" class="mt-1 text-sm text-slate-400">{{ $alerts->total() }} alert(s), newest first. Click a box to filter and a CVE to open the detail.</p>
     </div>
 
     <div class="mt-4 flex flex-wrap gap-2 text-xs">
         @foreach ($bands as $key => $label)
-            <button
-                type="button"
+            <a
+                href="{{ $alertFilterUrl($level === $key ? null : $key, $kev) }}"
                 data-alert-filter="{{ $key }}"
-                aria-pressed="false"
+                aria-pressed="{{ $level === $key ? 'true' : 'false' }}"
                 class="cursor-pointer rounded border border-slate-700 px-2 py-1 text-slate-300 hover:border-slate-500 aria-pressed:border-sky-400 aria-pressed:bg-slate-800 aria-pressed:text-white"
-            >{{ $label }}: {{ $summary[$key] }}</button>
+            >{{ $label }}: {{ $summary[$key] }}</a>
         @endforeach
-        <button
-            type="button"
+        <a
+            href="{{ $alertFilterUrl($level, ! $kev) }}"
             data-alert-filter="kev"
-            aria-pressed="false"
+            aria-pressed="{{ $kev ? 'true' : 'false' }}"
             class="cursor-pointer rounded border border-rose-700 px-2 py-1 text-rose-200 hover:border-rose-500 aria-pressed:border-rose-400 aria-pressed:bg-rose-950 aria-pressed:text-white"
-        >KEV: exploited in the wild</button>
+        >KEV: exploited in the wild</a>
     </div>
 
     <div class="mt-6 overflow-x-auto rounded-lg border border-slate-800">
@@ -60,7 +68,7 @@
                         <td class="px-3 py-2">
                             <span class="inline-flex rounded px-2 py-1 text-xs font-semibold {{ $level['badge'] }}">{{ $level['label'] }}</span>
                         </td>
-                        <td class="px-3 py-2 whitespace-nowrap text-slate-300">{{ $alert->alert_on?->timezone('Europe/Lisbon')->toDateString() }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-slate-300">{{ $alert->alert_on?->timezone(config('app.timezone'))->toDateString() }}</td>
                         <td class="max-w-xl px-3 py-2">
                             <button
                                 type="button"
@@ -91,38 +99,51 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-3 py-6 text-slate-400">This product has no alerts yet.</td>
+                        <td colspan="6" class="px-3 py-6 text-slate-400">{{ $level || $kev ? 'No alerts match this filter.' : 'This product has no alerts yet.' }}</td>
                     </tr>
                 @endforelse
-                @if ($alerts->isNotEmpty())
-                    <tr data-alert-empty class="hidden">
-                        <td colspan="6" class="px-3 py-6 text-slate-400">No alerts match this filter.</td>
-                    </tr>
-                @endif
             </tbody>
         </table>
     </div>
+    @if ($alerts->hasPages())
+        <nav class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Pagination">
+            <p class="text-slate-400">{{ $alerts->firstItem() }}–{{ $alerts->lastItem() }} of {{ $alerts->total() }}</p>
+            <div class="flex flex-wrap gap-1">
+                @foreach ($alerts->onEachSide(1)->linkCollection() as $link)
+                    @php($label = html_entity_decode(strip_tags($link['label'])))
+                    @if ($link['url'])
+                        <a href="{{ $link['url'] }}" @class([
+                            'rounded px-3 py-1',
+                            'bg-sky-600 text-white' => $link['active'],
+                            'text-slate-300 hover:bg-slate-800' => ! $link['active'],
+                        ])>{{ $label }}</a>
+                    @else
+                        <span class="rounded px-3 py-1 text-slate-600">{{ $label }}</span>
+                    @endif
+                @endforeach
+            </div>
+        </nav>
+    @endif
 
     <dialog id="alert-dialog" class="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100%-2rem))] overflow-hidden rounded-lg border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-slate-950/80">
-        <div class="flex items-start justify-between gap-3 border-b border-slate-800 px-4 py-3">
-            <div>
-                <h2 id="alert-dialog-title" class="text-lg font-semibold text-white"></h2>
-                <p id="alert-dialog-meta" class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-400"></p>
+        <div class="px-4 py-3">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="alert-dialog-title" class="flex min-w-0 items-center gap-2 text-lg font-semibold text-white"></h2>
+                <div class="flex shrink-0 items-center gap-3">
+                    <a id="alert-dialog-link" class="hidden text-sm text-sky-400 hover:text-sky-300" href="#" target="_blank" rel="noopener noreferrer">Open on cve.now</a>
+                    <button type="button" title="Close" aria-label="Close" data-alert-close class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-slate-300 hover:bg-slate-800 hover:text-white">
+                        <x-icon name="x" />
+                    </button>
+                </div>
             </div>
-            <button type="button" title="Close" aria-label="Close" data-alert-close class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-slate-300 hover:bg-slate-800 hover:text-white">
-                <x-icon name="x" />
-            </button>
+            <p id="alert-dialog-meta" class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-400"></p>
         </div>
         <div class="max-h-[calc(100dvh-7rem)] overflow-y-auto px-4 py-4">
             <p id="alert-dialog-status" class="text-sm text-slate-300">Loading the detail.</p>
             <p id="alert-dialog-pending" class="mt-3 hidden text-sm text-amber-200">The full text is still being imported from cve.now. Only the title is available for now.</p>
-            @if ($portugueseEnabled)
-                <p id="alert-dialog-note" class="mt-3 hidden text-sm text-slate-400">The Portuguese text is a translation of the English content published on cve.now.</p>
-            @endif
-            <a id="alert-dialog-link" class="mt-3 hidden inline-flex text-sm text-sky-400 hover:text-sky-300" href="#" target="_blank" rel="noopener noreferrer">Open on cve.now</a>
             <div id="alert-dialog-sections" class="mt-2 hidden">
                 @foreach ($sections as $key => $label)
-                    <section data-section="{{ $key }}" class="mt-4 hidden grid gap-3 border-t border-slate-800 pt-4 {{ $portugueseEnabled ? 'md:grid-cols-2' : '' }}">
+                    <section data-section="{{ $key }}" class="mt-4 hidden grid gap-3 border-t border-slate-800 pt-4 first:mt-0 first:border-t-0 first:pt-0 {{ $portugueseEnabled ? 'md:grid-cols-2' : '' }}">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">English · {{ $label }}</p>
                             <p data-lang="en" class="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-100"></p>
