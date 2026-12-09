@@ -34,6 +34,17 @@ RUN chmod +x /entrypoint.sh \
     && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chmod -R a+rwx storage bootstrap/cache
 
+# Used when the process has no database variables. Compose env_file overrides these.
+ENV DB_CONNECTION=sqlite \
+    DB_DATABASE=/data/database.sqlite
+
+LABEL org.opencontainers.image.title="CVE Monitor" \
+    org.opencontainers.image.description="Watches selected products against the public CVE feed and sends a daily Telegram report." \
+    org.opencontainers.image.url="https://hub.docker.com/r/santoscaio/cve-monitor" \
+    org.opencontainers.image.source="https://github.com/santoscaio/cve" \
+    org.opencontainers.image.version="1.0.0" \
+    org.opencontainers.image.licenses="MIT"
+
 EXPOSE 8000
 
 ENTRYPOINT ["/entrypoint.sh"]

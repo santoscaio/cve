@@ -1,13 +1,16 @@
 services:
   app:
     build: .
-    image: cve-monitor
+    image: ${DOCKER_IMAGE:-santoscaio/cve-monitor}
     ports:
       - "8089:8000"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       CONTAINER_ROLE: app
+    volumes:
+      - cve-data:/data
     healthcheck:
       test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8000/up\") ? 0 : 1);'"]
       interval: 10s
@@ -17,12 +20,18 @@ services:
     restart: unless-stopped
 
   sync:
-    image: cve-monitor
+    image: ${DOCKER_IMAGE:-santoscaio/cve-monitor}
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       CONTAINER_ROLE: sync
+    volumes:
+      - cve-data:/data
     depends_on:
       app:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  cve-data:
