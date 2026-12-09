@@ -59,6 +59,10 @@ class MonitorInterfaceTest extends TestCase
         $this->actingAs($user)->get('/products/redis/edit')
             ->assertOk()
             ->assertSee('name="excludes"', false)
+            ->assertSee('product-form', false)
+            ->assertSee('product-pair', false)
+            ->assertSee('product-status', false)
+            ->assertSee('>State</p>', false)
             ->assertSee('valkey cluster');
 
         $this->actingAs($user)->put('/products/redis', [
@@ -154,6 +158,8 @@ class MonitorInterfaceTest extends TestCase
         $this->assertSame(1, $row['total']);
         $this->assertSame(1, $row['counts']['2026-11-23']);
         $dashboard->assertSee('to today, 23/11')->assertSee('25/10');
+        $dashboard->assertDontSee('One chart per product');
+        $dashboard->assertSee('Vulnerabilities per day');
 
         $plain = CveEntry::factory()->create([
             'cve_id' => 'CVE-2026-100002',
@@ -217,14 +223,104 @@ class MonitorInterfaceTest extends TestCase
 
         $this->actingAs($user)->get('/products')
             ->assertOk()
-            ->assertSee('Delete');
+            ->assertSee('id="remove-product-dialog"', false)
+            ->assertSee('Are you sure? Type the name to confirm.', false)
+            ->assertSee('data-remove-name="Redis"', false)
+            ->assertDontSee('Delete this product and its alerts?', false);
 
-        $this->actingAs($user)->delete('/products/redis')
-            ->assertRedirect(route('products.index'))
+        $this->actingAs($user)->delete('/products/redis', [
+            'name' => 'Other',
+        ])->assertSessionHasErrors('name');
+        $this->assertDatabaseHas('products', ['slug' => 'redis']);
+
+        $this->actingAs($user)->delete('/products/redis', [
+            'name' => 'Redis',
+        ])->assertRedirect(route('products.index'))
             ->assertSessionHas('status', 'Product deleted.');
 
         $this->assertDatabaseMissing('products', ['slug' => 'redis']);
         $this->actingAs($user)->get('/products')->assertOk()->assertDontSee('Redis');
+    }
+
+    public function test_the_alert_list_pages_using_the_configured_size(): void
+    {
+        config(['cve.alerts_per_page' => 1]);
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['name' => 'PHP', 'slug' => 'php']);
+        $older = CveEntry::factory()->create(['cve_id' => 'CVE-2026-100001', 'cvss' => 9.1]);
+        $newer = CveEntry::factory()->create(['cve_id' => 'CVE-2026-100002', 'cvss' => 5.0]);
+        Alert::factory()->create([
+            'product_id' => $product->id,
+            'cve_entry_id' => $older->id,
+            'alert_on' => '2026-11-01',
+        ]);
+        Alert::factory()->create([
+            'product_id' => $product->id,
+            'cve_entry_id' => $newer->id,
+            'alert_on' => '2026-11-20',
+        ]);
+
+        $this->actingAs($user)->get('/products/php/alerts')
+            ->assertOk()
+            ->assertSee('2 alert(s), newest first.', false)
+            ->assertSee('CVE-2026-100002')
+            ->assertDontSee('CVE-2026-100001')
+            ->assertSee('Critical 9.0–10: 1', false)
+            ->assertSee('1–1 of 2', false)
+            ->assertSee('aria-label="Pagination"', false)
+            ->assertSee('« Previous', false)
+            ->assertSee('Next »', false)
+            ->assertDontSee('&laquo;', false)
+            ->assertDontSee('&raquo;', false);
+
+        $this->actingAs($user)->get('/products/php/alerts?page=2')
+            ->assertOk()
+            ->assertSee('CVE-2026-100001')
+            ->assertDontSee('CVE-2026-100002');
+    }
+
+    public function test_alert_pages_follow_the_severity_and_kev_filters(): void
+    {
+        config(['cve.alerts_per_page' => 1]);
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['name' => 'Node', 'slug' => 'node']);
+        $highKev = CveEntry::factory()->create(['cve_id' => 'CVE-2026-200001', 'cvss' => 8.1, 'kev' => true]);
+        $high = CveEntry::factory()->create(['cve_id' => 'CVE-2026-200002', 'cvss' => 7.2, 'kev' => false]);
+        $medium = CveEntry::factory()->create(['cve_id' => 'CVE-2026-200003', 'cvss' => 5.0, 'kev' => false]);
+        Alert::factory()->create(['product_id' => $product->id, 'cve_entry_id' => $highKev->id, 'alert_on' => '2026-12-04']);
+        Alert::factory()->create(['product_id' => $product->id, 'cve_entry_id' => $high->id, 'alert_on' => '2026-12-01']);
+        Alert::factory()->create(['product_id' => $product->id, 'cve_entry_id' => $medium->id, 'alert_on' => '2026-12-03']);
+
+        $this->actingAs($user)->get('/products/node/alerts?level=high')
+            ->assertOk()
+            ->assertSee('CVE-2026-200001')
+            ->assertDontSee('CVE-2026-200002')
+            ->assertDontSee('CVE-2026-200003')
+            ->assertSee('1–1 of 2', false)
+            ->assertSee('level=high', false)
+            ->assertSee('page=2', false)
+            ->assertSee('High 7.0–8.9: 2', false)
+            ->assertSee('Medium 4.0–6.9: 1', false)
+            ->assertSee('aria-pressed="true"', false);
+
+        $this->actingAs($user)->get('/products/node/alerts?level=high&page=2')
+            ->assertOk()
+            ->assertSee('CVE-2026-200002')
+            ->assertDontSee('CVE-2026-200001')
+            ->assertDontSee('CVE-2026-200003');
+
+        $this->actingAs($user)->get('/products/node/alerts?level=high&kev=1')
+            ->assertOk()
+            ->assertSee('CVE-2026-200001')
+            ->assertDontSee('CVE-2026-200002')
+            ->assertDontSee('CVE-2026-200003')
+            ->assertSee('High 7.0–8.9: 2', false);
+
+        $this->actingAs($user)->get('/products/node/alerts?level=low')
+            ->assertOk()
+            ->assertSee('No alerts match this filter.')
+            ->assertDontSee('CVE-2026-200001')
+            ->assertSee('High 7.0–8.9: 2', false);
     }
 
     public function test_guests_cannot_delete_a_product(): void

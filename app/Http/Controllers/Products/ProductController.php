@@ -7,6 +7,7 @@ use App\Http\Requests\ProductRequest;
 use App\Models\Product;
 use App\Service\Products\ProductService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -49,9 +50,9 @@ class ProductController extends Controller
         return redirect()->route('products.index');
     }
 
-    public function destroy(Product $product, ProductService $products): RedirectResponse
+    public function destroy(Request $request, Product $product, ProductService $products): RedirectResponse
     {
-        $products->delete($product);
+        $products->delete($product, (string) $request->input('name', ''));
 
         return redirect()->route('products.index')->with('status', 'Product deleted.');
     }

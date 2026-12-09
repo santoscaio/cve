@@ -81,7 +81,15 @@ class ProductServiceTest extends TestCase
         $lock = Cache::lock(UniqueLock::getKey(new BackfillProductAlerts($product->id)), 60);
         $this->assertTrue($lock->get());
 
-        app(ProductService::class)->delete($product);
+        try {
+            app(ProductService::class)->delete($product, 'Other');
+            $this->fail('A removal without the product name was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('name', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
+        app(ProductService::class)->delete($product, 'redis');
 
         $this->assertDatabaseMissing('products', ['id' => $product->id]);
         $this->assertDatabaseMissing('alerts', ['product_id' => $product->id]);
