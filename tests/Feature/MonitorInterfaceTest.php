@@ -323,6 +323,23 @@ class MonitorInterfaceTest extends TestCase
             ->assertSee('High 7.0–8.9: 2', false);
     }
 
+    public function test_pages_show_the_release_and_the_author(): void
+    {
+        $version = config('app.version');
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('>'.$version.'<', false)
+            ->assertSee('Developed by', false)
+            ->assertSee('href="https://santoscaio.com"', false)
+            ->assertSee('CaioSantos (santoscaio.com)', false);
+
+        $this->actingAs(User::factory()->create())->get('/')
+            ->assertOk()
+            ->assertSee('>'.$version.'<', false)
+            ->assertSee('CaioSantos (santoscaio.com)', false);
+    }
+
     public function test_guests_cannot_delete_a_product(): void
     {
         Product::factory()->create(['slug' => 'redis']);
