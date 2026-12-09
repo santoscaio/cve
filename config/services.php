@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'telegram' => [
+        'report_hour' => ($hour = filter_var(env('TELEGRAM_REPORT_HOUR', 21), FILTER_VALIDATE_INT)) !== false && $hour >= 0 && $hour <= 23
+            ? $hour
+            : 21,
+    ],
+
 ];

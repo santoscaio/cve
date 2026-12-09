@@ -28,9 +28,15 @@ class TelegramSubscriptionController extends Controller
 
     public function update(TelegramSubscriptionRequest $request, User $user, TelegramSubscriptionService $telegram): RedirectResponse
     {
-        $telegram->save($user, $request->validated());
+        try {
+            $telegram->save($user, $request->validated());
+        } catch (ValidationException $exception) {
+            return redirect()
+                ->route('users.index')
+                ->withErrors($exception->errors());
+        }
 
-        return redirect()->route('telegram.index')->with('status', 'Telegram channel saved.');
+        return redirect()->route('users.index')->with('status', 'Telegram channel saved.');
     }
 
     public function test(User $user, TelegramReportService $reports): RedirectResponse

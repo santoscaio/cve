@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['user_id', 'bot_token', 'chat_id'])]
+#[Fillable(['user_id', 'bot_token', 'chat_id', 'report_time', 'reported_on'])]
 #[Hidden(['bot_token'])]
 class TelegramSubscription extends Model
 {
@@ -19,6 +19,7 @@ class TelegramSubscription extends Model
     {
         return [
             'bot_token' => 'encrypted',
+            'reported_on' => 'date',
         ];
     }
 
@@ -36,5 +37,10 @@ class TelegramSubscription extends Model
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'telegram_subscription_product');
+    }
+
+    public function reportHour(): int
+    {
+        return (int) substr((string) $this->report_time, 0, 2);
     }
 }

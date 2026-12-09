@@ -23,7 +23,7 @@ class TelegramSubscriptionService
     }
 
     /**
-     * @return array{user: User, products: Collection<int, Product>, selected: list<int>, chat_id: string, has_token: bool}
+     * @return array{user: User, products: Collection<int, Product>, selected: list<int>, chat_id: string, has_token: bool, report_hour: int}
      */
     public function form(User $user): array
     {
@@ -35,11 +35,12 @@ class TelegramSubscriptionService
             'selected' => $subscription?->products->pluck('id')->map(fn ($id): int => (int) $id)->all() ?? [],
             'chat_id' => $subscription->chat_id ?? '',
             'has_token' => $subscription !== null,
+            'report_hour' => $subscription?->reportHour() ?? self::defaultHour(),
         ];
     }
 
     /**
-     * @param  array{token?: string|null, chat_id?: string|null, products?: list<int|string>}  $input
+     * @param  array{token?: string|null, chat_id?: string|null, products?: list<int|string>, report_time?: int|string|null}  $input
      */
     public function save(User $user, array $input): ?TelegramSubscription
     {
@@ -55,6 +56,7 @@ class TelegramSubscriptionService
 
         if ($chatId === '') {
             $subscription?->delete();
+            $user->unsetRelation('telegramSubscription');
 
             return null;
         }
@@ -80,9 +82,29 @@ class TelegramSubscriptionService
         }
 
         $subscription->chat_id = $chatId;
+        $subscription->report_time = sprintf('%02d:00:00', self::hour($input['report_time'] ?? null));
         $subscription->save();
         $subscription->products()->sync($productIds);
+        $user->unsetRelation('telegramSubscription');
 
         return $subscription;
+    }
+
+    public static function defaultHour(): int
+    {
+        $hour = filter_var(config('services.telegram.report_hour'), FILTER_VALIDATE_INT);
+
+        return $hour !== false && $hour >= 0 && $hour <= 23 ? $hour : 21;
+    }
+
+    private static function hour(mixed $value): int
+    {
+        if ($value === null || $value === '') {
+            return self::defaultHour();
+        }
+
+        $hour = filter_var($value, FILTER_VALIDATE_INT);
+
+        return $hour !== false && $hour >= 0 && $hour <= 23 ? $hour : self::defaultHour();
     }
 }

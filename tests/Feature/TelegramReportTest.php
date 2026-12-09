@@ -14,6 +14,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class TelegramReportTest extends TestCase
@@ -22,14 +24,14 @@ class TelegramReportTest extends TestCase
 
     private string $token = '123456:AAHexampleTokenValue1234567890';
 
-    public function test_the_daily_report_is_scheduled_for_21_in_lisbon(): void
+    public function test_the_report_runs_every_hour(): void
     {
         $event = collect(Schedule::events())
             ->first(fn ($event): bool => str_contains((string) $event->command, 'cve:telegram-report'));
 
         $this->assertNotNull($event);
-        $this->assertSame('0 21 * * *', $event->expression);
-        $this->assertSame('Europe/Lisbon', $event->timezone);
+        $this->assertSame('0 * * * *', $event->expression);
+        $this->assertSame(config('app.timezone'), $event->timezone);
     }
 
     public function test_a_user_can_store_a_chat_and_the_chosen_products_without_showing_the_token(): void
@@ -45,43 +47,62 @@ class TelegramReportTest extends TestCase
             ->assertSee('admin@cve-monitor.local')
             ->assertSee('Not configured');
 
-        $this->actingAs($actor)->put('/telegram/'.$actor->id, [
+        $missingToken = $this->actingAs($actor)->put('/telegram/'.$actor->id, [
             'chat_id' => '5167363673',
             'products' => [$php->id],
-        ])->assertSessionHasErrors('token');
+        ]);
+        $missingToken->assertRedirect(route('users.index'))->assertSessionHasErrors('token');
+        $this->view('users.index', [
+            'users' => User::query()->orderBy('id')->get(),
+            'errors' => (new ViewErrorBag)->put('default', new MessageBag(['token' => ['Enter the bot token.']])),
+        ])->assertSee('Enter the bot token.');
 
-        $this->actingAs($actor)->put('/telegram/'.$actor->id, [
+        $saved = $this->actingAs($actor)->put('/telegram/'.$actor->id, [
             'token' => $this->token,
             'chat_id' => '5167363673',
             'products' => [$php->id],
-        ])->assertRedirect(route('telegram.index'));
+        ]);
+        $saved->assertRedirect(route('users.index'))->assertSessionHas('status', 'Telegram channel saved.');
+        session(['status' => 'Telegram channel saved.']);
+        $this->view('users.index', [
+            'users' => User::query()->orderBy('id')->get(),
+        ])->assertSee('Telegram channel saved.');
 
         $stored = TelegramSubscription::query()->where('user_id', $actor->id)->firstOrFail();
         $this->assertSame($this->token, $stored->bot_token);
+        $this->assertSame(21, $stored->reportHour());
         $this->assertNotSame($this->token, DB::table('telegram_subscriptions')->value('bot_token'));
         $this->assertEqualsCanonicalizing([$php->id], $stored->products->pluck('id')->all());
 
         $this->actingAs($actor)->get('/telegram')
             ->assertOk()
             ->assertSee('5167363673')
+            ->assertSee('21:00')
             ->assertSee('PHP')
             ->assertDontSee($this->token);
 
         $this->actingAs($actor)->get('/telegram/'.$actor->id)
             ->assertOk()
-            ->assertDontSee($this->token);
+            ->assertDontSee($this->token)
+            ->assertSee('Send test')
+            ->assertSee('data-columns="1"', false)
+            ->assertSee('id="token"', false)
+            ->assertSee('w-32 shrink-0', false)
+            ->assertSee('aria-label="Help"', false)
+            ->assertSee('Sent once a day at this hour, on the hour.', false);
 
         $this->actingAs($actor)->put('/telegram/'.$actor->id, [
             'chat_id' => '5167363673',
             'products' => [$php->id],
-        ])->assertRedirect(route('telegram.index'));
+        ])->assertRedirect(route('users.index'));
 
         $this->assertSame($this->token, $stored->fresh()->bot_token);
 
         $this->actingAs($actor)->put('/telegram/'.$actor->id, [
             'chat_id' => '',
             'products' => [],
-        ])->assertRedirect(route('telegram.index'));
+        ])->assertRedirect(route('users.index'))
+            ->assertSessionHas('status', 'Telegram channel saved.');
 
         $this->assertDatabaseMissing('telegram_subscriptions', ['user_id' => $actor->id]);
     }
@@ -129,6 +150,7 @@ class TelegramReportTest extends TestCase
 
     public function test_a_refused_message_does_not_expose_the_token(): void
     {
+        Carbon::setTestNow(Carbon::parse('2026-11-23 21:00:00', 'Europe/Lisbon'));
         Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => false, 'description' => 'chat not found'], 400)]);
         $user = User::factory()->create();
         $product = Product::factory()->create();
@@ -142,6 +164,9 @@ class TelegramReportTest extends TestCase
             ->expectsOutputToContain('Failures: 1')
             ->doesntExpectOutputToContain($this->token)
             ->assertExitCode(1);
+
+        $this->assertNull(TelegramSubscription::query()->where('user_id', $user->id)->firstOrFail()->reported_on);
+        Carbon::setTestNow();
     }
 
     public function test_the_buttons_send_a_test_message_or_yesterdays_summary(): void
@@ -181,8 +206,104 @@ class TelegramReportTest extends TestCase
         $this->assertStringContainsString('Test message', $joined);
         $this->assertStringContainsString('CVE-2026-300001', $joined);
         $this->assertStringContainsString('Alerts from 2026-11-22 to 2026-11-23', $joined);
+        $this->assertNull(TelegramSubscription::query()->where('user_id', $actor->id)->firstOrFail()->reported_on);
 
         Carbon::setTestNow();
+    }
+
+    public function test_the_saved_hour_is_a_full_hour_and_defaults_when_omitted(): void
+    {
+        $actor = User::factory()->create();
+        $product = Product::factory()->create();
+
+        $invalidHour = $this->actingAs($actor)->put('/telegram/'.$actor->id, [
+            'token' => $this->token,
+            'chat_id' => '5167363673',
+            'products' => [$product->id],
+            'report_time' => '21:30',
+        ]);
+        $invalidHour->assertRedirect(route('users.index'))->assertSessionHasErrors('report_time');
+        $this->view('users.index', [
+            'users' => User::query()->orderBy('id')->get(),
+            'errors' => (new ViewErrorBag)->put('default', new MessageBag(['report_time' => ['Choose a full hour.']])),
+        ])->assertSee('Choose a full hour.');
+
+        $this->actingAs($actor)->put('/telegram/'.$actor->id, [
+            'token' => $this->token,
+            'chat_id' => '5167363673',
+            'products' => [$product->id],
+            'report_time' => 8,
+        ])->assertRedirect(route('users.index'))
+            ->assertSessionHas('status', 'Telegram channel saved.');
+
+        $this->assertSame(8, $actor->telegramSubscription->fresh()->reportHour());
+        $this->actingAs($actor)->get('/telegram/'.$actor->id)->assertSee('value="8"', false);
+    }
+
+    public function test_only_the_matching_hour_is_sent_and_not_repeated(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-23 21:00:00', 'Europe/Lisbon'));
+        Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true])]);
+        $evening = User::factory()->create();
+        $morning = User::factory()->create();
+        $product = Product::factory()->create(['name' => 'PHP', 'slug' => 'php']);
+        $reports = app(TelegramSubscriptionService::class);
+        $reports->save($evening, [
+            'token' => $this->token,
+            'chat_id' => '111',
+            'products' => [$product->id],
+            'report_time' => 21,
+        ]);
+        $reports->save($morning, [
+            'token' => $this->token,
+            'chat_id' => '222',
+            'products' => [$product->id],
+            'report_time' => 8,
+        ]);
+        $this->alert($product, 'CVE-2026-400001', '5.0', false, '2026-11-23', 'PHP hourly bug');
+
+        $service = app(TelegramReportService::class);
+        $this->assertSame(['sent' => 1, 'failed' => 0], $service->sendDaily());
+        $this->assertSame(['sent' => 0, 'failed' => 0], $service->sendDaily());
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request): bool => ($request->data()['chat_id'] ?? null) === '111');
+        $this->assertSame('2026-11-23', TelegramSubscription::query()->where('user_id', $evening->id)->firstOrFail()->reported_on?->toDateString());
+        $this->assertNull(TelegramSubscription::query()->where('user_id', $morning->id)->firstOrFail()->reported_on);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_products_use_more_columns_only_when_each_column_has_three(): void
+    {
+        $actor = User::factory()->create();
+        app(TelegramSubscriptionService::class)->save($actor, [
+            'token' => $this->token,
+            'chat_id' => '5167363673',
+            'products' => [Product::factory()->create()->id],
+        ]);
+
+        Product::factory()->count(4)->create();
+        $this->actingAs($actor)->get('/telegram/'.$actor->id)
+            ->assertOk()
+            ->assertSee('data-columns="1"', false);
+
+        Product::factory()->create();
+        $this->actingAs($actor)->get('/telegram/'.$actor->id)
+            ->assertOk()
+            ->assertSee('data-columns="2"', false)
+            ->assertSee('sm:grid-cols-2', false);
+
+        Product::factory()->count(3)->create();
+        $this->actingAs($actor)->get('/telegram/'.$actor->id)
+            ->assertOk()
+            ->assertSee('data-columns="3"', false);
+
+        Product::factory()->count(3)->create();
+        $this->actingAs($actor)->get('/telegram/'.$actor->id)
+            ->assertOk()
+            ->assertSee('data-columns="4"', false)
+            ->assertSee('xl:grid-cols-4', false);
     }
 
     public function test_a_missing_channel_cannot_send(): void

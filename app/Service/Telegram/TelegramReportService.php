@@ -19,25 +19,32 @@ class TelegramReportService
     ) {}
 
     /**
-     * Send alerts from yesterday through today, in Europe/Lisbon, to every configured chat.
+     * Send alerts from yesterday through today to chats whose full hour matches now.
      *
      * @return array{sent: int, failed: int}
      */
     public function sendDaily(?CarbonInterface $now = null): array
     {
-        [$from, $to] = $this->period($now);
+        $moment = ($now ?? now())->timezone(config('app.timezone'));
+        [$from, $to] = $this->period($moment);
         $sent = 0;
         $failed = 0;
 
         $subscriptions = TelegramSubscription::query()->with(['products'])->orderBy('id')->get();
 
         foreach ($subscriptions as $subscription) {
-            if ($subscription->products->isEmpty()) {
+            if ($subscription->products->isEmpty() || $subscription->reportHour() !== (int) $moment->format('G')) {
+                continue;
+            }
+
+            if ($subscription->reported_on?->toDateString() === $moment->toDateString()) {
                 continue;
             }
 
             try {
                 $this->deliver($subscription, $this->message($subscription, $from, $to));
+                $subscription->reported_on = $moment->toDateString();
+                $subscription->save();
                 $sent++;
             } catch (Throwable) {
                 $failed++;
@@ -122,7 +129,7 @@ class TelegramReportService
      */
     private function period(?CarbonInterface $now): array
     {
-        $today = ($now ?? now())->timezone('Europe/Lisbon')->startOfDay();
+        $today = ($now ?? now())->copy()->timezone(config('app.timezone'))->startOfDay();
 
         return [$today->copy()->subDay()->toDateString(), $today->toDateString()];
     }

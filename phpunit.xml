@@ -19,6 +19,9 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_TIMEZONE" value="Europe/Lisbon" force="true"/>
+        <env name="TELEGRAM_REPORT_HOUR" value="21" force="true"/>
+        <env name="ALERTS_PER_PAGE" value="25" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
