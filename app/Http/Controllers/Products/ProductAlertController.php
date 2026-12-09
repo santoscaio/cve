@@ -23,9 +23,16 @@ class ProductAlertController extends Controller
         return response()->json($payload);
     }
 
-    public function index(Product $product, AlertService $alerts, SeverityClassifier $severity): View
+    public function index(Request $request, Product $product, AlertService $alerts, SeverityClassifier $severity): View
     {
-        $items = $alerts->forProduct($product);
+        $level = $request->string('level')->toString();
+
+        if (! in_array($level, ['critical', 'high', 'medium', 'low'], true)) {
+            $level = null;
+        }
+
+        $kev = $request->boolean('kev');
+        $items = $alerts->forProduct($product, $level, $kev);
         $levels = [];
 
         foreach ($items as $alert) {
@@ -36,7 +43,9 @@ class ProductAlertController extends Controller
             'product' => $product,
             'alerts' => $items,
             'levels' => $levels,
-            'summary' => $severity->summarize($items->map(fn ($alert) => $alert->cveEntry?->cvss)),
+            'summary' => $severity->summarize($alerts->scores($product)),
+            'level' => $level,
+            'kev' => $kev,
         ]);
     }
 }
