@@ -331,7 +331,7 @@ class MonitorInterfaceTest extends TestCase
 
         $version = config('app.version');
 
-        $this->assertSame('1.0.3', $version);
+        $this->assertSame('1.0.4', $version);
 
         $this->get('/login')
             ->assertOk()
