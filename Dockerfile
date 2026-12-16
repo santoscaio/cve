@@ -43,7 +43,7 @@ LABEL org.opencontainers.image.title="CVE Monitor" \
     org.opencontainers.image.description="Watches selected products against the public CVE feed and sends a daily Telegram report." \
     org.opencontainers.image.url="https://hub.docker.com/r/santoscaio/cve-monitor" \
     org.opencontainers.image.source="https://github.com/santoscaio/cve" \
-    org.opencontainers.image.version="1.0.3" \
+    org.opencontainers.image.version="1.0.4" \
     org.opencontainers.image.licenses="MIT"
 
 EXPOSE 8000
