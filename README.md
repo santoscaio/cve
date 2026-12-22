@@ -10,6 +10,29 @@ Web application that watches selected products against the public CVE feed at ht
 
 The `app` container serves the interface. The `sync` container is the only process that reads the feed. On its first start it imports the last 30 days. Later runs import the feed every hour, in the timezone from `APP_TIMEZONE` (`Europe/Lisbon` by default). The Telegram report goes out every day at 21:00, with the alerts from yesterday and today.
 
+## Release notes
+
+### 1.0.4
+
+- Keep edited product terms and exclusions when the container restarts. The seeder inserts PHP only when that product is missing.
+
+### 1.0.3
+
+- Move the runtime image to `php:8.5-cli-alpine` to drop the remaining Debian package findings (libxml2, tar, and the other medium/low CVEs).
+- Keep the release version in `config/app.php` and the image label so it cannot be overridden from `.env`.
+
+### 1.0.2
+
+- Move the runtime image to `php:8.5-cli-trixie` and apply Debian security upgrades during the build.
+- Stop installing `git` in the final image and purge PHP build packages after compiling extensions.
+- Update Laravel Framework to a release that fixes CVE-2026-142610.
+
+### 1.0.1
+
+- Show a footer on every page with the release version and credit to CaioSantos (santoscaio.com).
+- Use `APP_TIMEZONE` for sync windows, the dashboard day axis, and Telegram report hours.
+- Paginate alerts, confirm product and user removal, and move field help into tooltips.
+
 ## Interface
 
 Sign in is required. The dashboard counts alerts for each watched product over the last 30 days. A product opens its own list, which can be filtered by severity and by KEV. Opening an alert shows the English text and the Portuguese translation.
